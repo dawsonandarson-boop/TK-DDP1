@@ -8,7 +8,7 @@ Jadi Flask itu sebuah framework python yang digunakan untuk membuat sebuah web s
 mendefinisikan sebuah varibel yang menjadi app menggunakan main_bp = Blueprint, membuat kelompok route bernama main, __name__ berguna untuk
 memberi tahu flask lokasi dari bluprint in. Ada beberapa fungsi yang cukup banyak digunakan dalam flask contohnya render_template untuk
 merender html yang diberikan, ada juga request yang digunakan untuk membuat http request dan juga response (form.get untuk mengambil req dari kita
-, ) 
+, )
 """
 # mengambil fungsi dari file lain
 
