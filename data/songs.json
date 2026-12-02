@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "title": "Hati-Hati di Jalan",
+    "artist": "Tulus",
+    "mood": "sedih",
+    "energy": 4,
+    "activity": "perjalanan",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Hati-Hati%20di%20Jalan%20Tulus"
+  },
+  {
+    "id": 2,
+    "title": "Evaluasi",
+    "artist": "Hindia",
+    "mood": "semangat",
+    "energy": 7,
+    "activity": "perjalanan",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Evaluasi%20Hindia"
+  },
+  {
+    "id": 3,
+    "title": "Lofi Rain Study",
+    "artist": "Chillhop Music",
+    "mood": "fokus",
+    "energy": 2,
+    "activity": "belajar",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Lofi%20Rain%20Study"
+  },
+  {
+    "id": 4,
+    "title": "Laskar Pelangi",
+    "artist": "Nidji",
+    "mood": "senang",
+    "energy": 8,
+    "activity": "olahraga",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Laskar%20Pelangi%20Nidji"
+  },
+  {
+    "id": 5,
+    "title": "Bertaut",
+    "artist": "Nadin Amizah",
+    "mood": "tenang",
+    "energy": 3,
+    "activity": "santai",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Bertaut%20Nadin%20Amizah"
+  },
+  {
+    "id": 6,
+    "title": "Dan",
+    "artist": "Sheila On 7",
+    "mood": "senang",
+    "energy": 6,
+    "activity": "santai",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Dan%20Sheila%20On%207"
+  },
+  {
+    "id": 7,
+    "title": "Komang",
+    "artist": "Raim Laode",
+    "mood": "tenang",
+    "energy": 4,
+    "activity": "tidur",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Komang%20Raim%20Laode"
+  },
+  {
+    "id": 8,
+    "title": "Membasuh",
+    "artist": "Hindia ft. Rara Sekar",
+    "mood": "tenang",
+    "energy": 4,
+    "activity": "belajar",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Membasuh%20Hindia"
+  },
+  {
+    "id": 9,
+    "title": "Berlari Tanpa Kaki",
+    "artist": "TheOvertunes",
+    "mood": "semangat",
+    "energy": 9,
+    "activity": "olahraga",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Berlari%20Tanpa%20Kaki"
+  },
+  {
+    "id": 10,
+    "title": "Sisa Rasa",
+    "artist": "Mahalini",
+    "mood": "sedih",
+    "energy": 3,
+    "activity": "tidur",
+    "preview_url": null,
+    "listen_url": "https://open.spotify.com/search/Sisa%20Rasa%20Mahalini"
+  }
+]
