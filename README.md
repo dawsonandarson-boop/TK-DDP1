@@ -177,3 +177,15 @@ Buka `http://127.0.0.1:5000` di browser. Jika PowerShell memblokir aktivasi virt
 ```
 
 Server dihentikan dari terminal dengan `Ctrl+C`. Halaman saat ini baru kerangka; service berisi `TODO` atau `NotImplementedError`, sehingga fitur belum menghasilkan pencarian atau rekomendasi sungguhan.
+
+## Tampilan frontend rasa.
+
+Tampilan frontend pada `templates/` dan `static/css/style.css` mengikuti rancangan pada rekaman layar: halaman awal meminta pengguna menceritakan perasaannya, menyediakan pilihan mood cepat, lalu menampilkan hasil pencarian lagu. Form beranda mengirim data ke route Flask `main.search` dengan `search_type=prompt`, sehingga tetap memakai `moodify/services/search_service.py` dan pencarian iTunes yang sudah ada.
+
+- `templates/base.html` menyediakan header, navigasi, dan footer bersama.
+- `templates/home.html` berisi kolom cerita dan pilihan mood cepat.
+- `templates/search_results.html` menampilkan hasil pencarian, preview audio jika tersedia, dan tautan detail lagu.
+- `templates/song_detail.html` menampilkan detail lagu, kutipan lirik jika tersedia, dan pesan motivasi.
+- `static/css/style.css` mengatur warna hijau lembut, kartu lagu, dan tata letak responsif.
+
+Halaman katalog, favorit, riwayat, dan rekomendasi sudah memiliki tampilan dasar serta pesan kosong. Logika katalog/rekomendasi/favorit/riwayat tetap perlu diimplementasikan di repository dan service sesuai TODO pada proyek.

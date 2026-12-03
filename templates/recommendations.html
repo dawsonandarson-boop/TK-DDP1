@@ -1,5 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Rekomendasi · Moodify{% endblock %}
+{% block title %}Rekomendasi · rasa.{% endblock %}
 {% block content %}
-<!-- TODO: Tampilkan hasil skor katalog, alasan rekomendasi, dan aksi favorit. -->
+<section class="simple-heading">
+  <p class="eyebrow">REKOMENDASI UNTUKMU</p>
+  <h1>Lagu yang memahami ceritamu</h1>
+  <p>Musik yang dipilih berdasarkan suasana dan cerita yang kamu bagikan.</p>
+</section>
+{% if recommendations %}
+  <section class="results-grid">
+    {% for song in recommendations %}
+      <article class="song-card">
+        <div class="song-art tone-{{ loop.index0 % 3 }}"><div class="music-orbit" aria-hidden="true"><span>♫</span></div></div>
+        <div class="song-card-content"><p class="song-kicker">REKOMENDASI</p><h2>{{ song.title }}</h2><p class="song-artist">{{ song.artist }}</p></div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">✧</div>
+    <h2>Mulai dengan sebuah cerita</h2>
+    <p>Fitur rekomendasi dari katalog lokal masih dalam tahap pengerjaan. Kamu sudah bisa mencoba pencarian lagu dari beranda.</p>
+    <a class="primary-button inline-button" href="{{ url_for('main.home') }}">Ceritakan perasaanmu</a>
+  </div>
+{% endif %}
 {% endblock %}

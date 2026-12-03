@@ -1,5 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Riwayat mood · Moodify{% endblock %}
+{% block title %}Riwayat · rasa.{% endblock %}
 {% block content %}
-<!-- TODO: Buat tampilan riwayat rekomendasi sesi browser. -->
+<section class="simple-heading">
+  <p class="eyebrow">CERITA YANG PERNAH KAMU BAGIKAN</p>
+  <h1>Riwayat perasaan</h1>
+  <p>Lihat kembali suasana yang pernah kamu cari bersama rasa.</p>
+</section>
+{% if entries %}
+  <section class="simple-list">
+    {% for entry in entries %}
+      <article class="mini-song-card"><div class="mini-note" aria-hidden="true">✧</div><div><h2>{{ entry.mood }}</h2><p>{{ entry.created_at }}</p></div></article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">◷</div>
+    <h2>Belum ada riwayat</h2>
+    <p>Setiap pencarian perasaan yang kamu buat akan bisa ditampilkan di halaman ini setelah fitur riwayat diaktifkan.</p>
+    <a class="primary-button inline-button" href="{{ url_for('main.home') }}">Mulai mencari lagu</a>
+  </div>
+{% endif %}
 {% endblock %}

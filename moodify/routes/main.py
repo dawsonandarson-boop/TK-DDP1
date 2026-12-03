@@ -25,18 +25,21 @@ def search():
     query = ""
     results = []
     error = None
+    selected_mood = ""
 
     if request.method == "POST":
         query = request.form.get("query", "").strip()
         search_type = request.form.get("search_type", "title_artist")
         selected_mood = request.form.get("mood", "")
-        results, error, prompt_info = search_songs(query, search_type, selected_mood) # menggunakan fungsi dari file search_servces.py
+        results, error, prompt_info = search_songs(query, search_type, selected_mood)
+        if prompt_info and selected_mood:
+            prompt_info["mood"] = selected_mood
     else:
         prompt_info = None
 
     return render_template(
         "search_results.html", results=results, query=query, error=error,
-        prompt_info=prompt_info,
+        prompt_info=prompt_info, selected_mood=selected_mood,
     )
 
 

@@ -1,29 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Beranda · Moodify{% endblock %}
+{% block title %}Beranda · rasa.{% endblock %}
+{% block body_class %}home-page{% endblock %}
 {% block content %}
-<section class="intro">
-  <p class="eyebrow">MOODIFY · TAHAP 1</p>
-  <h1>Cari lagu favoritmu</h1>
-  <p>Cari langsung berdasarkan judul/artis, atau tulis prompt singkat tentang lagu yang kamu inginkan.</p>
-</section>
+<section class="hero" aria-labelledby="hero-title">
+  <p class="eyebrow"><span class="eyebrow-sparkle" aria-hidden="true">✧</span> DARI PERASAAN, JADI LAGU</p>
+  <h1 id="hero-title">Apa yang sedang<br class="desktop-break"> kamu rasakan?</h1>
+  <p class="hero-description">
+    Kadang, ada lirik yang lebih tahu cara bercerita. Temukan lagu lewat kata-kata yang mewakili perasaanmu.
+  </p>
 
-<form class="search-form" action="{{ url_for('main.search') }}" method="post">
-  <label for="query">Kata pencarian atau prompt</label>
-  <select id="search_type" name="search_type">
-    <option value="title_artist">Judul lagu atau nama artis</option>
-    <option value="prompt">Prompt bebas</option>
-  </select>
-  <label for="mood">Mood (opsional)</label>
-  <select id="mood" name="mood">
-    <option value="">Bebaskan dari prompt</option>
-    <option value="senang">Senang</option>
-    <option value="sedih">Sedih</option>
-    <option value="tenang">Tenang</option>
-    <option value="semangat">Semangat</option>
-  </select>
-  <div class="search-row">
-    <input id="query" name="query" type="search" placeholder="Contoh: Hindia atau lagu santai untuk belajar" required>
-    <button type="submit">Cari lagu</button>
+  <form class="emotion-form" action="{{ url_for('main.search') }}" method="post">
+    <input type="hidden" name="search_type" value="prompt">
+    <input type="hidden" name="mood" id="selected-mood" value="">
+    <label class="visually-hidden" for="query">Ceritakan perasaanmu</label>
+    <div class="search-symbol" aria-hidden="true">⌕</div>
+    <input
+      id="query"
+      name="query"
+      class="emotion-input"
+      type="text"
+      placeholder="Aku lagi rindu seseorang..."
+      autocomplete="off"
+      required
+    >
+    <button class="primary-button" type="submit">
+      Temukan lagu <span aria-hidden="true">✧</span>
+    </button>
+  </form>
+
+  <div class="quick-start">
+    <span class="quick-label">Atau mulai dari:</span>
+    <div class="mood-options" role="group" aria-label="Pilihan perasaan">
+      <button class="mood-chip" type="button" data-mood="sedih" data-prompt="Aku lagi rindu seseorang..." aria-pressed="false">Rindu</button>
+      <button class="mood-chip" type="button" data-mood="sedih" data-prompt="Aku sedang merasa patah hati..." aria-pressed="false">Patah hati</button>
+      <button class="mood-chip" type="button" data-mood="senang" data-prompt="Aku sedang merasa bahagia..." aria-pressed="false">Bahagia</button>
+      <button class="mood-chip" type="button" data-mood="tenang" data-prompt="Aku sedang merasa lelah dan ingin tenang..." aria-pressed="false">Lelah</button>
+      <button class="mood-chip" type="button" data-mood="senang" data-prompt="Aku sedang jatuh cinta..." aria-pressed="false">Jatuh cinta</button>
+    </div>
   </div>
-</form>
+
+  <p class="hero-footnote">Tidak perlu memilih kata yang sempurna. Ceritakan saja dengan jujur.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const queryInput = document.getElementById("query");
+  const moodInput = document.getElementById("selected-mood");
+  const moodChips = document.querySelectorAll(".mood-chip");
+
+  moodChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      moodChips.forEach((item) => item.setAttribute("aria-pressed", "false"));
+      chip.setAttribute("aria-pressed", "true");
+      queryInput.value = chip.dataset.prompt;
+      moodInput.value = chip.dataset.mood;
+      queryInput.focus();
+    });
+  });
+
+  queryInput.addEventListener("input", () => {
+    moodChips.forEach((item) => item.setAttribute("aria-pressed", "false"));
+    moodInput.value = "";
+  });
+</script>
 {% endblock %}

@@ -86,8 +86,8 @@ def _guess_mood(text):
     text = text.casefold()
     words_by_mood = {
         "senang": ["senang", "bahagia", "happy", "ceria"],
-        "sedih": ["sedih", "galau", "patah hati", "kecewa"],
-        "tenang": ["tenang", "santai", "relaks", "tidur", "belajar"],
+        "sedih": ["sedih", "galau", "patah hati", "kecewa", "rindu", "kangen"],
+        "tenang": ["tenang", "santai", "relaks", "tidur", "belajar", "lelah", "capek"],
         "semangat": ["semangat", "energi", "olahraga", "fokus", "kerja"],
     }
     for mood, words in words_by_mood.items():
