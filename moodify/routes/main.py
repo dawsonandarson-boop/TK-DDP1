@@ -3,8 +3,19 @@ from flask import Blueprint, redirect, render_template, request, url_for
 from moodify.services.search_service import search_songs, get_song_detail
 from moodify.services.lyrics_service import find_lyrics_snippet
 from moodify.services.motivation_service import create_message
+<<<<<<< HEAD
 from moodify.services.recommendation_service import recommend_from_story
 from moodify.repositories import catalog_repository, session_repository
+=======
+"""
+Jadi Flask itu sebuah framework python yang digunakan untuk membuat sebuah web sederhana, dalam membuat sebuah web di Flask kita perlu untuk
+mendefinisikan sebuah varibel yang menjadi app menggunakan main_bp = Blueprint, membuat kelompok route bernama main, __name__ berguna untuk
+memberi tahu flask lokasi dari bluprint in. Ada beberapa fungsi yang cukup banyak digunakan dalam flask contohnya render_template untuk
+merender html yang diberikan, ada juga request yang digunakan untuk membuat http request dan juga response (form.get untuk mengambil req dari kita
+, ) 
+"""
+# mengambil fungsi dari file lain
+>>>>>>> 6d849fbd26b2d5bd98ec2cc8cad11b9adacb107e
 
 main_bp = Blueprint("main", __name__)
 
@@ -19,21 +30,32 @@ def search():
     query = ""
     results = []
     error = None
+    selected_mood = ""
 
     if request.method == "POST":
         query = request.form.get("query", "").strip()
         search_type = request.form.get("search_type", "title_artist")
         selected_mood = request.form.get("mood", "")
         results, error, prompt_info = search_songs(query, search_type, selected_mood)
+<<<<<<< HEAD
+=======
+        if prompt_info and selected_mood:
+            prompt_info["mood"] = selected_mood
+>>>>>>> 6d849fbd26b2d5bd98ec2cc8cad11b9adacb107e
     else:
         prompt_info = None
 
     return render_template(
+<<<<<<< HEAD
         "search_results.html",
         results=results,
         query=query,
         error=error,
         prompt_info=prompt_info,
+=======
+        "search_results.html", results=results, query=query, error=error,
+        prompt_info=prompt_info, selected_mood=selected_mood,
+>>>>>>> 6d849fbd26b2d5bd98ec2cc8cad11b9adacb107e
     )
 
 

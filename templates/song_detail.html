@@ -1,31 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Detail lagu · Moodify{% endblock %}
+{% block title %}{% if song %}{{ song.title }} · rasa.{% else %}Detail lagu · rasa.{% endif %}{% endblock %}
 {% block content %}
 {% if error %}
-  <p class="empty-state">{{ error }}</p>
+  <div class="empty-state"><div class="empty-icon" aria-hidden="true">♫</div><h2>Detail lagu belum tersedia</h2><p>{{ error }}</p></div>
 {% elif song %}
-  <section class="song-detail">
+  <section class="detail-hero">
     <p class="eyebrow">DETAIL LAGU · {{ song.source }}</p>
-    {% if song.cover_url %}<img class="detail-cover" src="{{ song.cover_url }}" alt="Sampul album {{ song.album }}">{% endif %}
+    {% if song.cover_url %}<img class="detail-cover" src="{{ song.cover_url }}" alt="Sampul album {{ song.album }}">{% else %}<div class="detail-cover-fallback">♫</div>{% endif %}
     <h1>{{ song.title }}</h1>
-    <p class="detail-meta">{{ song.artist }} · {{ song.album }}</p>
-    {% if song.genre %}<p>Genre: {{ song.genre }}</p>{% endif %}
-    {% if song.release_date %}<p>Rilis: {{ song.release_date }}</p>{% endif %}
-    {% if song.preview_url %}
-      <audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio>
-      <small class="attribution">Preview provided courtesy of iTunes</small>
-    {% endif %}
-    {% if song.listen_url %}<p><a class="listen-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan lagu penuh di iTunes</a></p>{% endif %}
+    <p class="detail-meta">{{ song.artist }} <span>·</span> {{ song.album }}</p>
+    <div class="detail-facts">
+      {% if song.genre %}<span>{{ song.genre }}</span>{% endif %}
+      {% if song.release_date %}<span>Rilis {{ song.release_date }}</span>{% endif %}
+    </div>
+    {% if song.preview_url %}<audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio><small class="attribution">Preview provided courtesy of iTunes</small>{% endif %}
+    {% if song.listen_url %}<a class="primary-button inline-button" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan lagu penuh <span aria-hidden="true">↗</span></a>{% endif %}
   </section>
-  <section class="detail-extra">
-    <h2>Kutipan lirik</h2>
-    {% if lyrics %}<blockquote>{{ lyrics }}</blockquote><small>Sumber: LRCLIB</small>
-    {% else %}<p class="muted">Kutipan lirik belum tersedia.</p>{% endif %}
+  <section class="detail-panel">
+    <p class="eyebrow">POTONGAN LIRIK</p>
+    {% if lyrics %}<blockquote>{{ lyrics }}</blockquote><small class="muted">Sumber: LRCLIB</small>
+    {% else %}<p class="muted">Kutipan lirik belum tersedia untuk lagu ini.</p>{% endif %}
   </section>
-  <section class="detail-extra">
-    <h2>Pesan buat kamu</h2>
+  <section class="detail-panel">
+    <p class="eyebrow">PESAN KECIL UNTUKMU</p>
     <p>{{ message }}</p>
   </section>
 {% endif %}
-<a class="back-link" href="{{ url_for('main.home') }}">← Kembali ke beranda</a>
+<a class="back-link" href="{{ url_for('main.search') }}"><span aria-hidden="true">←</span> Kembali ke hasil pencarian</a>
 {% endblock %}

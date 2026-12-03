@@ -3,15 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Moodify{% endblock %}</title>
+  <meta name="theme-color" content="#f8faf6">
+  <title>{% block title %}rasa. · Lagu yang mengerti kamu{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="site-header">
-    <a class="brand" href="{{ url_for('main.home') }}">♪ Moodify</a>
-    <span class="stage-label">Kerangka belajar</span>
+    <a class="brand" href="{{ url_for('main.home') }}" aria-label="rasa, beranda">
+      <span class="brand-note" aria-hidden="true">♫</span>
+      <span class="brand-name">rasa.</span>
+      <span class="brand-tagline">Lagu yang mengerti kamu</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a href="{{ url_for('main.home') }}" class="{% if request.endpoint == 'main.home' %}active{% endif %}">Beranda</a>
+      <a href="{{ url_for('main.catalog') }}" class="{% if request.endpoint == 'main.catalog' %}active{% endif %}">Katalog</a>
+      <a href="{{ url_for('main.favorites') }}" class="{% if request.endpoint == 'main.favorites' %}active{% endif %}">Favorit</a>
+      <a href="{{ url_for('main.history') }}" class="{% if request.endpoint == 'main.history' %}active{% endif %}">Riwayat</a>
+    </nav>
+
+    <a class="profile-mark" href="{{ url_for('main.home') }}" aria-label="Kembali ke beranda">M</a>
   </header>
-  <main class="page-content">{% block content %}{% endblock %}</main>
-  <footer class="site-footer">Tahap awal · hasil pencarian masih menggunakan data contoh</footer>
+
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <span class="footer-note">♫</span>
+    <span>Dengarkan perasaanmu. Temukan lagu yang tepat.</span>
+  </footer>
+
+  {% block scripts %}{% endblock %}
 </body>
 </html>

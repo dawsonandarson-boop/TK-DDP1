@@ -1,5 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Favorit · Moodify{% endblock %}
+{% block title %}Favorit · rasa.{% endblock %}
 {% block content %}
-<!-- TODO: Buat daftar favorit sesi browser dan state saat daftar kosong. -->
+<section class="simple-heading">
+  <p class="eyebrow">DISIMPAN UNTUK NANTI</p>
+  <h1>Lagu favoritmu</h1>
+  <p>Tempat untuk kembali ke lagu yang terasa dekat.</p>
+</section>
+{% if songs %}
+  <section class="simple-list">
+    {% for song in songs %}
+      <article class="mini-song-card"><div class="mini-note" aria-hidden="true">♫</div><div><h2>{{ song.title }}</h2><p>{{ song.artist }}</p></div></article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">♡</div>
+    <h2>Belum ada lagu favorit</h2>
+    <p>Lagu yang kamu simpan akan muncul di sini. Mulai dengan menemukan lagu yang mewakili perasaanmu.</p>
+    <a class="primary-button inline-button" href="{{ url_for('main.home') }}">Cari lagu</a>
+  </div>
+{% endif %}
 {% endblock %}
