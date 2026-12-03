@@ -58,6 +58,12 @@
             {% for reason in item.reasons %}<li>{{ reason }}</li>{% endfor %}
           </ul>
 
+          {% if song.preview_url %}
+            <audio class="song-preview" controls preload="none" src="{{ song.preview_url }}">
+              Browser kamu tidak mendukung pemutar audio.
+            </audio>
+          {% endif %}
+          
           <div class="song-actions">
             {% if song.listen_url %}
               <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>

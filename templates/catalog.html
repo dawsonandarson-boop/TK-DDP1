@@ -43,6 +43,11 @@
             {% if song.mood %} · {{ song.mood }}{% endif %}
             {% if song.energy is not none %} · energi {{ song.energy }}/10{% endif %}
           </p>
+          {% if song.preview_url %}
+            <audio class="song-preview" controls preload="none" src="{{ song.preview_url }}">
+              Browser kamu tidak mendukung pemutar audio.
+            </audio>
+          {% endif %}
         </div>
         <div class="mini-actions">
           {% if song.listen_url %}
