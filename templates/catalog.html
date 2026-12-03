@@ -6,21 +6,70 @@
   <h1>Katalog lagu</h1>
   <p>Kumpulan lagu yang bisa menjadi teman di berbagai suasana.</p>
 </section>
+
+<form class="catalog-filters" method="get" action="{{ url_for('main.catalog') }}">
+  <label class="visually-hidden" for="catalog-q">Cari lagu</label>
+  <input id="catalog-q" type="search" name="q" value="{{ filters.q }}" placeholder="Cari judul atau artis...">
+
+  <select name="mood" aria-label="Filter mood">
+    <option value="">Semua mood</option>
+    {% for mood in ["sedih", "senang", "semangat", "tenang", "fokus"] %}
+      <option value="{{ mood }}" {% if filters.mood == mood %}selected{% endif %}>{{ mood|capitalize }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="activity" aria-label="Filter aktivitas">
+    <option value="">Semua aktivitas</option>
+    {% for activity in ["belajar", "olahraga", "perjalanan", "santai", "tidur"] %}
+      <option value="{{ activity }}" {% if filters.activity == activity %}selected{% endif %}>{{ activity|capitalize }}</option>
+    {% endfor %}
+  </select>
+
+  <button class="primary-button" type="submit">Terapkan</button>
+  {% if filters.q or filters.mood or filters.activity %}
+    <a class="catalog-reset" href="{{ url_for('main.catalog') }}">Reset</a>
+  {% endif %}
+</form>
+
 {% if songs %}
   <section class="simple-list">
     {% for song in songs %}
       <article class="mini-song-card">
         <div class="mini-note" aria-hidden="true">♫</div>
-        <div><h2>{{ song.title }}</h2><p>{{ song.artist }}</p></div>
+        <div class="mini-info">
+          <h2>{{ song.title }}</h2>
+          <p>
+            {{ song.artist }}
+            {% if song.mood %} · {{ song.mood }}{% endif %}
+            {% if song.energy is not none %} · energi {{ song.energy }}/10{% endif %}
+          </p>
+          {% if song.preview_url %}
+            <audio class="song-preview" controls preload="none" src="{{ song.preview_url }}">
+              Browser kamu tidak mendukung pemutar audio.
+            </audio>
+          {% endif %}
+        </div>
+        <div class="mini-actions">
+          {% if song.listen_url %}
+            <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
+          {% endif %}
+          <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="icon-button" type="submit"
+                    aria-label="{{ 'Hapus dari favorit' if song.id in favorite_ids else 'Simpan ke favorit' }}">
+              {{ '♥' if song.id in favorite_ids else '♡' }}
+            </button>
+          </form>
+        </div>
       </article>
     {% endfor %}
   </section>
 {% else %}
   <div class="empty-state">
     <div class="empty-icon" aria-hidden="true">♫</div>
-    <h2>Katalog sedang disiapkan</h2>
-    <p>Lagu katalog lokal belum ditambahkan ke proyek ini. Sementara itu, kamu tetap bisa mencari lagu dari beranda.</p>
-    <a class="primary-button inline-button" href="{{ url_for('main.home') }}">Temukan lagu</a>
+    <h2>Lagu tidak ditemukan</h2>
+    <p>Tidak ada lagu yang cocok dengan filter itu. Coba kata kunci atau suasana lain.</p>
+    <a class="primary-button inline-button" href="{{ url_for('main.catalog') }}">Lihat semua lagu</a>
   </div>
 {% endif %}
 {% endblock %}
