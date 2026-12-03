@@ -6,17 +6,38 @@
   <h1>Riwayat perasaan</h1>
   <p>Lihat kembali suasana yang pernah kamu cari bersama rasa.</p>
 </section>
+
 {% if entries %}
   <section class="simple-list">
     {% for entry in entries %}
-      <article class="mini-song-card"><div class="mini-note" aria-hidden="true">✧</div><div><h2>{{ entry.mood }}</h2><p>{{ entry.created_at }}</p></div></article>
+      <article class="history-card">
+        <div class="history-top">
+          <div class="mini-note" aria-hidden="true">✧</div>
+          <div>
+            <h2>{{ entry.mood|capitalize }} · energi {{ entry.energy }}/10</h2>
+            <p>{{ entry.timestamp }} · {{ entry.activity }}</p>
+          </div>
+        </div>
+
+        {% if entry.story %}
+          <p class="history-story">“{{ entry.story }}”</p>
+        {% endif %}
+
+        {% if entry.recommendations %}
+          <div class="history-songs">
+            {% for song in entry.recommendations %}
+              <span>{{ song.title }} — {{ song.artist }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </article>
     {% endfor %}
   </section>
 {% else %}
   <div class="empty-state">
     <div class="empty-icon" aria-hidden="true">◷</div>
     <h2>Belum ada riwayat</h2>
-    <p>Setiap pencarian perasaan yang kamu buat akan bisa ditampilkan di halaman ini setelah fitur riwayat diaktifkan.</p>
+    <p>Setiap cerita yang kamu kirim ke halaman rekomendasi akan muncul di sini.</p>
     <a class="primary-button inline-button" href="{{ url_for('main.home') }}">Mulai mencari lagu</a>
   </div>
 {% endif %}

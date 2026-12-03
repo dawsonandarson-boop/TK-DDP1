@@ -6,10 +6,26 @@
   <h1>Lagu favoritmu</h1>
   <p>Tempat untuk kembali ke lagu yang terasa dekat.</p>
 </section>
+
 {% if songs %}
   <section class="simple-list">
     {% for song in songs %}
-      <article class="mini-song-card"><div class="mini-note" aria-hidden="true">♫</div><div><h2>{{ song.title }}</h2><p>{{ song.artist }}</p></div></article>
+      <article class="mini-song-card">
+        <div class="mini-note" aria-hidden="true">♫</div>
+        <div class="mini-info">
+          <h2>{{ song.title }}</h2>
+          <p>{{ song.artist }}{% if song.mood %} · {{ song.mood }}{% endif %}</p>
+        </div>
+        <div class="mini-actions">
+          {% if song.listen_url %}
+            <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
+          {% endif %}
+          <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
+            <input type="hidden" name="next" value="{{ url_for('main.favorites') }}">
+            <button class="icon-button" type="submit" aria-label="Hapus {{ song.title }} dari favorit">♥</button>
+          </form>
+        </div>
+      </article>
     {% endfor %}
   </section>
 {% else %}
