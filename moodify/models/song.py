@@ -13,3 +13,4 @@ class Song:
     activity: Optional[str] = None
     preview_url: Optional[str] = None
     listen_url: Optional[str] = None
+    youtube_id: Optional[str] = None

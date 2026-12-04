@@ -29,6 +29,7 @@ def _load_all_songs() -> List[Song]:
                 activity=item.get("activity"),
                 preview_url=item.get("preview_url"),
                 listen_url=item.get("listen_url"),
+                youtube_id=item.get("youtube_id"),
             )
         )
     return songs

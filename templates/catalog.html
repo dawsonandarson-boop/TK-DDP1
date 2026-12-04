@@ -4,12 +4,12 @@
 <section class="simple-heading">
   <p class="eyebrow">JELAJAHI MUSIK</p>
   <h1>Katalog lagu</h1>
-  <p>Kumpulan lagu yang bisa menjadi teman di berbagai suasana.</p>
+  <p>Jelajahi katalog pilihan rasa. atau cari lagu apa saja dari iTunes.</p>
 </section>
 
 <form class="catalog-filters" method="get" action="{{ url_for('main.catalog') }}">
   <label class="visually-hidden" for="catalog-q">Cari lagu</label>
-  <input id="catalog-q" type="search" name="q" value="{{ filters.q }}" placeholder="Cari judul atau artis...">
+  <input id="catalog-q" type="search" name="q" value="{{ filters.q }}" placeholder="Cari judul, artis, atau lagu apa saja...">
 
   <select name="mood" aria-label="Filter mood">
     <option value="">Semua mood</option>
@@ -25,50 +25,123 @@
     {% endfor %}
   </select>
 
-  <button class="primary-button" type="submit">Terapkan</button>
-  {% if filters.q or filters.mood or filters.activity %}
+  <button class="primary-button" type="submit">Cari &amp; Terapkan</button>
+  {% if has_active_filter %}
     <a class="catalog-reset" href="{{ url_for('main.catalog') }}">Reset</a>
   {% endif %}
 </form>
 
-{% if songs %}
-  <section class="simple-list">
-    {% for song in songs %}
-      <article class="mini-song-card">
-        <div class="mini-note" aria-hidden="true">♫</div>
-        <div class="mini-info">
-          <h2>{{ song.title }}</h2>
-          <p>
-            {{ song.artist }}
-            {% if song.mood %} · {{ song.mood }}{% endif %}
-            {% if song.energy is not none %} · energi {{ song.energy }}/10{% endif %}
-          </p>
-          {% if song.preview_url %}
-            <audio class="song-preview" controls preload="none" src="{{ song.preview_url }}">
-              Browser kamu tidak mendukung pemutar audio.
-            </audio>
-          {% endif %}
-        </div>
-        <div class="mini-actions">
-          {% if song.listen_url %}
-            <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
-          {% endif %}
-          <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
-            <input type="hidden" name="next" value="{{ request.full_path }}">
-            <button class="icon-button" type="submit"
-                    aria-label="{{ 'Hapus dari favorit' if song.id in favorite_ids else 'Simpan ke favorit' }}">
-              {{ '♥' if song.id in favorite_ids else '♡' }}
-            </button>
-          </form>
-        </div>
-      </article>
-    {% endfor %}
+{% if songs or itunes_results or itunes_error %}
+  <section class="catalog-section">
+    <div class="section-heading catalog-section-heading">
+      <div>
+        <p class="eyebrow">KATALOG LOKAL</p>
+        <h2>Pilihan kurasi rasa.</h2>
+      </div>
+      <span class="result-count">{{ songs|length }} lagu</span>
+    </div>
+
+    {% if songs %}
+      <section class="simple-list">
+        {% for song in songs %}
+          <article class="mini-song-card">
+            <div class="mini-note" aria-hidden="true">♫</div>
+            <div class="mini-info">
+              <h2>{{ song.title }}</h2>
+              <p>
+                {{ song.artist }}
+                {% if song.mood %} · {{ song.mood }}{% endif %}
+                {% if song.activity %} · {{ song.activity }}{% endif %}
+                {% if song.energy is not none %} · energi {{ song.energy }}/10{% endif %}
+              </p>
+              {% if song.preview_url %}
+                <audio class="song-preview" controls preload="none" src="{{ song.preview_url }}">
+                  Browser kamu tidak mendukung pemutar audio.
+                </audio>
+              {% endif %}
+            </div>
+            <div class="mini-actions">
+              <a class="text-link secondary-link" href="{{ url_for('main.catalog_song_detail', song_id=song.id) }}">Putar penuh</a>
+              {% if song.listen_url %}
+                <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
+              {% endif %}
+              <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="icon-button" type="submit"
+                        aria-label="{{ 'Hapus dari favorit' if song.id in favorite_ids else 'Simpan ke favorit' }}">
+                  {{ '♥' if song.id in favorite_ids else '♡' }}
+                </button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <p class="muted catalog-subnote">Belum ada lagu di katalog lokal yang cocok dengan filter ini. Lihat hasil pencarian iTunes di bawah.</p>
+    {% endif %}
   </section>
+
+  {% if has_active_filter %}
+    <section class="catalog-section">
+      <div class="section-heading catalog-section-heading">
+        <div>
+          <p class="eyebrow">SEMUA LAGU · ITUNES</p>
+          <h2>Hasil dari iTunes</h2>
+        </div>
+        <span class="result-count">{{ itunes_results|length }} lagu</span>
+      </div>
+
+      {% if itunes_results %}
+        <section class="results-grid" aria-label="Daftar hasil iTunes">
+          {% for song in itunes_results %}
+            <article class="song-card">
+              <div class="song-art tone-{{ loop.index0 % 3 }}">
+                {% if song.cover_url %}
+                  <img src="{{ song.cover_url }}" alt="Sampul album {{ song.album }}" loading="lazy">
+                {% else %}
+                  <div class="music-orbit" aria-hidden="true"><span>♫</span></div>
+                {% endif %}
+              </div>
+              <div class="song-card-content">
+                <p class="song-kicker">ITUNES</p>
+                <h2>{{ song.title }}</h2>
+                <p class="song-artist">{{ song.artist }} <span>·</span> {{ song.album }}</p>
+                {% if song.preview_url %}
+                  <div class="audio-wrap">
+                    <audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio>
+                    <small class="attribution">Preview provided courtesy of iTunes</small>
+                  </div>
+                {% endif %}
+                <div class="song-actions">
+                  {% if song.listen_url %}
+                    <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan lagu <span aria-hidden="true">↗</span></a>
+                  {% endif %}
+                  {% if song.id %}
+                    <a class="text-link secondary-link" href="{{ url_for('main.song_detail', song_id=song.id) }}">Putar penuh &amp; detail</a>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </section>
+      {% elif itunes_error %}
+        <div class="prompt-note">
+          <span class="prompt-note-icon" aria-hidden="true">♫</span>
+          <div>
+            <strong>Pencarian iTunes sedang tidak tersedia</strong>
+            <p>{{ itunes_error }}</p>
+          </div>
+        </div>
+      {% else %}
+        <p class="muted catalog-subnote">Tidak ada hasil tambahan dari iTunes untuk pencarian ini.</p>
+      {% endif %}
+    </section>
+  {% endif %}
 {% else %}
   <div class="empty-state">
     <div class="empty-icon" aria-hidden="true">♫</div>
     <h2>Lagu tidak ditemukan</h2>
-    <p>Tidak ada lagu yang cocok dengan filter itu. Coba kata kunci atau suasana lain.</p>
+    <p>Tidak ada lagu yang cocok di katalog lokal maupun iTunes. Coba kata kunci atau suasana lain.</p>
     <a class="primary-button inline-button" href="{{ url_for('main.catalog') }}">Lihat semua lagu</a>
   </div>
 {% endif %}

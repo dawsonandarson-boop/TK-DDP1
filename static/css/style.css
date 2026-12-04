@@ -3,8 +3,8 @@
   --ink: #17392f;
   --ink-soft: #49665d;
   --ink-muted: #68746c;
-  --muted: #858d87;
-  --placeholder: #a0a69f;
+  --muted: #66736a;
+  --placeholder: #6f7b73;
   --green: #3f8066;
   --green-dark: #306b53;
   --green-pale: #eaf2ec;
@@ -16,8 +16,8 @@
   --surface-input: #ffffff;
   --line: #e5e9e2;
   --line-strong: #e1e7df;
-  --eyebrow: #668b78;
-  --eyebrow-pill: #4f8168;
+  --eyebrow: #557a66;
+  --eyebrow-pill: #3f6b56;
   --focus-border: #8eaf9b;
   --focus-ring: rgba(63, 128, 102, 0.1);
   --chip-active-border: #dceade;
@@ -39,7 +39,7 @@
   --ink-soft: #b6c8be;
   --ink-muted: #98aba0;
   --muted: #8ba094;
-  --placeholder: #6b7d73;
+  --placeholder: #82968a;
   --green: #53a382;
   --green-dark: #6ec09e;
   --green-pale: #1b2a23;
@@ -401,6 +401,46 @@ h1, h2, p { overflow-wrap: anywhere; }
 .detail-panel > p:last-child { margin-bottom: 0; color: var(--ink-soft); line-height: 1.65; }
 .muted { color: var(--muted); font-size: .88rem; }
 
+/* Pemutar YouTube Embed di halaman detail lagu */
+.player-panel .eyebrow { margin-bottom: 14px; }
+.video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+.player-note {
+  margin: 0 0 14px;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+.player-note code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: .85em;
+}
+.player-fallback-btn { margin-top: 2px; }
+
 .site-footer {
   min-height: 72px;
   display: flex;
@@ -454,4 +494,433 @@ h1, h2, p { overflow-wrap: anywhere; }
   .song-art { height: 205px; }
   .simple-heading { padding-top: 45px; }
   .empty-state { padding: 32px 18px; }
+}
+
+/* =========================================================
+   Komponen tambahan: cerita, filter, favorit, riwayat
+   ========================================================= */
+
+/* Samakan lebar header dan konten */
+.site-header,
+.page-content { width: min(920px, calc(100% - 64px)); }
+
+/* Cover: pastikan tidak overflow dan tetap ter-crop rapi */
+.song-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Form cerita rekomendasi */
+.story-form {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 34px;
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.story-form textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  outline: none;
+  background: var(--surface-input);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border .2s ease, box-shadow .2s ease, background-color .22s ease;
+}
+.story-form textarea::placeholder { color: var(--placeholder); }
+.story-form textarea:focus {
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+.story-form .primary-button {
+  justify-self: start;
+  min-height: 50px;
+  padding: 0 22px;
+  font-size: .95rem;
+}
+
+/* Kartu katalog & favorit */
+.mini-song-card {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .22s ease;
+}
+.mini-song-card:hover {
+  border-color: var(--chip-active-border);
+  box-shadow: var(--shadow-soft);
+}
+.mini-info { flex: 1; min-width: 0; }
+.mini-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+.mini-actions form,
+.song-actions form { margin: 0; }
+
+.icon-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.icon-button:hover {
+  background: var(--surface-soft);
+  border-color: var(--chip-active-border);
+  transform: translateY(-1px);
+}
+.favorite-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Audio preview */
+.song-preview {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 34px;
+  margin-top: 10px;
+}
+
+/* Filter katalog */
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 26px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.catalog-filters input[type="search"],
+.catalog-filters select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-input);
+  color: var(--ink);
+  font: inherit;
+}
+.catalog-filters input[type="search"] { flex: 1 1 220px; min-width: 0; }
+.catalog-filters input[type="search"]::placeholder { color: var(--placeholder); }
+.catalog-filters input[type="search"]:focus,
+.catalog-filters select:focus {
+  outline: none;
+  border-color: var(--focus-border);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+.catalog-filters .primary-button {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: .9rem;
+}
+.catalog-reset {
+  align-self: center;
+  color: var(--green-dark);
+  font-size: .85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.catalog-reset:hover { text-decoration: underline; }
+.catalog-section { margin-bottom: 36px; }
+.catalog-section-heading { margin-top: 10px; }
+.catalog-subnote {
+  margin: 8px 0 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+/* Detail rekomendasi */
+.song-meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.reason-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.reason-list li {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: .75rem;
+}
+
+/* Riwayat */
+.history-card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.history-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.history-top h2 {
+  margin: 0 0 3px;
+  font-size: 1.05rem;
+  letter-spacing: -.02em;
+}
+.history-top p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.history-story {
+  margin: 13px 0 0;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+.history-songs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.history-songs span {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--surface-tint);
+  color: var(--ink-soft);
+  font-size: .76rem;
+}
+
+/* Header responsif untuk 5 menu */
+@media (max-width: 960px) {
+  .brand-tagline { display: none; }
+  .main-nav { gap: 16px; }
+}
+@media (max-width: 760px) {
+  .site-header,
+  .page-content { width: calc(100% - 40px); }
+  .main-nav { gap: 12px; }
+  .main-nav a { font-size: .8rem; white-space: nowrap; }
+}
+@media (max-width: 560px) {
+  .site-header,
+  .page-content { width: calc(100% - 36px); }
+  .main-nav {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .main-nav a { font-size: .78rem; }
+  .mini-song-card { flex-wrap: wrap; }
+  .mini-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+  .catalog-filters input[type="search"] { flex-basis: 100%; }
+  .story-form { padding: 16px; }
+  .story-form .primary-button { width: 100%; }
+}
+
+/* =========================================================
+   Warna suasana (mood) — aksen ikut berubah
+   Nilai variabel ditimpa per mood, jadi seluruh komponen
+   (nav, tombol, link, chip, fokus, orbit) otomatis ikut.
+   ========================================================= */
+
+/* Senang — hangat dan cerah */
+body[data-mood="senang"] {
+  --green: #946112;
+  --green-dark: #7b4f0c;
+  --green-pale: #fbf1da;
+  --eyebrow: #7d5a16;
+  --eyebrow-pill: #8a6215;
+  --focus-border: #c99b45;
+  --focus-ring: rgba(148, 97, 18, 0.14);
+  --chip-active-border: #ecd9b3;
+  --orbit-0: rgba(154, 106, 25, 0.62);
+  --paper: #fdfbf5;
+}
+
+/* Sedih — biru yang tenang */
+body[data-mood="sedih"] {
+  --green: #3f6499;
+  --green-dark: #33527e;
+  --green-pale: #e8eef7;
+  --eyebrow: #4a6b99;
+  --eyebrow-pill: #446794;
+  --focus-border: #8ba6c9;
+  --focus-ring: rgba(63, 100, 153, 0.14);
+  --chip-active-border: #d7e2f1;
+  --orbit-0: rgba(63, 100, 153, 0.6);
+  --paper: #f8fafd;
+}
+
+/* Tenang — sage, tema awal */
+body[data-mood="tenang"] {
+  --green: #3f8066;
+  --green-dark: #306b53;
+  --green-pale: #eaf2ec;
+  --eyebrow: #557a66;
+  --eyebrow-pill: #3f6b56;
+  --focus-border: #8eaf9b;
+  --focus-ring: rgba(63, 128, 102, 0.12);
+  --chip-active-border: #dceade;
+  --orbit-0: rgba(63, 128, 102, 0.72);
+  --paper: #f9fbf7;
+}
+
+/* Semangat — oranye membara */
+body[data-mood="semangat"] {
+  --green: #b64a2e;
+  --green-dark: #973d26;
+  --green-pale: #fbeae4;
+  --eyebrow: #a0452c;
+  --eyebrow-pill: #9c452c;
+  --focus-border: #d99a83;
+  --focus-ring: rgba(182, 74, 46, 0.14);
+  --chip-active-border: #f2d5ca;
+  --orbit-0: rgba(182, 74, 46, 0.6);
+  --paper: #fdf9f7;
+}
+
+/* Fokus — indigo yang jernih */
+body[data-mood="fokus"] {
+  --green: #5a58a0;
+  --green-dark: #4a4889;
+  --green-pale: #ecebf8;
+  --eyebrow: #5c5aa0;
+  --eyebrow-pill: #55538f;
+  --focus-border: #a3a1d4;
+  --focus-ring: rgba(90, 88, 160, 0.14);
+  --chip-active-border: #dedcf3;
+  --orbit-0: rgba(90, 88, 160, 0.58);
+  --paper: #f9f9fd;
+}
+
+/* Chip yang sedang aktif ikut memakai warna mood */
+body:not([data-mood="netral"]):not([data-mood=""]) .mood-chip[aria-pressed="true"] {
+  background: var(--green-pale);
+}
+
+/* Mode gelap: aksen dibuat lebih terang supaya tetap kontras */
+[data-theme="dark"] body[data-mood="senang"] {
+  --green: #e2b866;
+  --green-dark: #f0cd8a;
+  --green-pale: #2a2417;
+  --eyebrow: #d9b878;
+  --eyebrow-pill: #e7c88d;
+  --focus-border: #e2b866;
+  --focus-ring: rgba(226, 184, 102, 0.2);
+  --chip-active-border: #4a3f26;
+  --orbit-0: rgba(226, 184, 102, 0.5);
+  --paper: #14120c;
+}
+
+[data-theme="dark"] body[data-mood="sedih"] {
+  --green: #7fa7dd;
+  --green-dark: #9dc0f0;
+  --green-pale: #182231;
+  --eyebrow: #8fb2e0;
+  --eyebrow-pill: #a3c2ec;
+  --focus-border: #7fa7dd;
+  --focus-ring: rgba(127, 167, 221, 0.2);
+  --chip-active-border: #2b3d55;
+  --orbit-0: rgba(127, 167, 221, 0.5);
+  --paper: #0e131a;
+}
+
+[data-theme="dark"] body[data-mood="tenang"] {
+  --green: #53a382;
+  --green-dark: #6ec09e;
+  --green-pale: #1b2a23;
+  --eyebrow: #82b99e;
+  --eyebrow-pill: #8bc4a8;
+  --focus-border: #53a382;
+  --focus-ring: rgba(83, 163, 130, 0.18);
+  --chip-active-border: #385e4d;
+  --orbit-0: rgba(83, 163, 130, 0.55);
+  --paper: #0f1714;
+}
+
+[data-theme="dark"] body[data-mood="semangat"] {
+  --green: #e88a6b;
+  --green-dark: #f2ab92;
+  --green-pale: #2b1a14;
+  --eyebrow: #e39a80;
+  --eyebrow-pill: #eda88f;
+  --focus-border: #e88a6b;
+  --focus-ring: rgba(232, 138, 107, 0.2);
+  --chip-active-border: #4b2c22;
+  --orbit-0: rgba(232, 138, 107, 0.5);
+  --paper: #150f0c;
+}
+
+[data-theme="dark"] body[data-mood="fokus"] {
+  --green: #a5a3e8;
+  --green-dark: #c0bef5;
+  --green-pale: #1e1d2e;
+  --eyebrow: #b0aee8;
+  --eyebrow-pill: #bcbaf0;
+  --focus-border: #a5a3e8;
+  --focus-ring: rgba(165, 163, 232, 0.2);
+  --chip-active-border: #35345a;
+  --orbit-0: rgba(165, 163, 232, 0.5);
+  --paper: #100f18;
+}
+
+/* Permukaan lembut ikut bernada sama supaya tidak bentrok */
+body[data-mood="senang"] { --surface-soft: #faf1de; --surface-tint: #fdf7ea; }
+body[data-mood="sedih"] { --surface-soft: #e9eff8; --surface-tint: #f0f4fa; }
+body[data-mood="semangat"] { --surface-soft: #fbeee8; --surface-tint: #fdf3ee; }
+body[data-mood="fokus"] { --surface-soft: #eeedf9; --surface-tint: #f2f1fb; }
+
+[data-theme="dark"] body[data-mood="senang"] {
+  --surface: #1c1810; --surface-soft: #241f14; --surface-tint: #1e1a11; --surface-input: #17130b;
+  --line: #332b1b; --line-strong: #3d3422;
+}
+[data-theme="dark"] body[data-mood="sedih"] {
+  --surface: #131c26; --surface-soft: #17212c; --surface-tint: #121a23; --surface-input: #0e151c;
+  --line: #22303e; --line-strong: #2b3c4e;
+}
+[data-theme="dark"] body[data-mood="semangat"] {
+  --surface: #201410; --surface-soft: #2a1913; --surface-tint: #211410; --surface-input: #1a100c;
+  --line: #3a241c; --line-strong: #472d23;
+}
+[data-theme="dark"] body[data-mood="fokus"] {
+  --surface: #17161f; --surface-soft: #1f1e2e; --surface-tint: #181724; --surface-input: #131220;
+  --line: #2a2938; --line-strong: #353447;
 }

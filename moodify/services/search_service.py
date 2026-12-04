@@ -11,6 +11,16 @@ mendapatkan lagu yang kita butuhkan. Nah kalo bagian def understand_prompt(promp
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
+CLIENT_HEADERS = {"User-Agent": "Moodify/0.1 (student music discovery project)"}
+
+
+def _artwork_url(item):
+    """Naikkan resolusi cover iTunes supaya tidak buram di layar besar."""
+    url = item.get("artworkUrl100") or item.get("artworkUrl60") or ""
+    return (
+        url.replace("100x100bb", "600x600bb")
+           .replace("60x60bb", "600x600bb")
+    )
 
 
 def _prompt_to_keywords(prompt):
@@ -110,6 +120,7 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
             "sedih": "sad",
             "tenang": "relaxing",
             "semangat": "motivational",
+            "fokus": "focus study",
         }
         search_term = f"{mood_terms.get(selected_mood, selected_mood)} {search_term}".strip()
     params = {
@@ -121,7 +132,9 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
     }
 
     try:
-        response = requests.get(ITUNES_SEARCH_URL, params=params, timeout=10)
+        response = requests.get(
+            ITUNES_SEARCH_URL, params=params, headers=CLIENT_HEADERS, timeout=10
+        )
         response.raise_for_status()
         payload = response.json()
     except requests.RequestException:
@@ -137,7 +150,7 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
             "title": item.get("trackName", "Judul tidak tersedia"),
             "artist": item.get("artistName", "Artis tidak tersedia"),
             "album": item.get("collectionName", "Album tidak tersedia"),
-            "cover_url": item.get("artworkUrl100"),
+            "cover_url": _artwork_url(item),
             "preview_url": item.get("previewUrl"),
             "listen_url": item.get("trackViewUrl"),
             "source": "iTunes",
@@ -154,6 +167,7 @@ def get_song_detail(track_id):
         response = requests.get(
             ITUNES_LOOKUP_URL,
             params={"id": track_id, "country": "id"},
+            headers=CLIENT_HEADERS,
             timeout=10,
         )
         response.raise_for_status()
@@ -170,7 +184,7 @@ def get_song_detail(track_id):
         "title": item.get("trackName", "Judul tidak tersedia"),
         "artist": item.get("artistName", "Artis tidak tersedia"),
         "album": item.get("collectionName", "Album tidak tersedia"),
-        "cover_url": item.get("artworkUrl100"),
+        "cover_url": _artwork_url(item),
         "preview_url": item.get("previewUrl"),
         "listen_url": item.get("trackViewUrl"),
         "duration": item.get("trackTimeMillis", 0) // 1000,

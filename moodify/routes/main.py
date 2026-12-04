@@ -4,6 +4,7 @@ from moodify.services.search_service import search_songs, get_song_detail
 from moodify.services.lyrics_service import find_lyrics_snippet
 from moodify.services.motivation_service import create_message
 from moodify.services.recommendation_service import recommend_from_story
+from moodify.services.youtube_service import find_youtube_video
 from moodify.repositories import catalog_repository, session_repository
 
 """
@@ -46,6 +47,7 @@ def search():
         query=query,
         error=error,
         prompt_info=prompt_info,
+        selected_mood=selected_mood,
     )
 
 
@@ -58,6 +60,8 @@ def recommend():
 
     if request.method == "POST":
         story = request.form.get("story", "").strip()
+        if not story:
+            error = "Silakan tulis ceritamu terlebih dahulu untuk mendapatkan rekomendasi."
     else:
         story = request.args.get("story", "").strip()
 
@@ -66,25 +70,24 @@ def recommend():
         detected = result["detected"]
         recommendations = result["recommendations"]
 
-        # Simpan ringkasan 3 lagu teratas ke riwayat sesi browser
-        top_songs_summary = [
-            {
-                "id": item["song"].id,
-                "title": item["song"].title,
-                "artist": item["song"].artist,
-                "score": item["score"],
-            }
-            for item in recommendations[:3]
-        ]
-        session_repository.add_mood_history(
-            story=story,
-            detected_mood=detected["mood"],
-            detected_energy=detected["energy"],
-            detected_activity=detected["activity"],
-            top_songs=top_songs_summary,
-        )
-    elif request.method == "POST":
-        error = "Silakan tulis ceritamu terlebih dahulu untuk mendapatkan rekomendasi."
+        # Riwayat hanya disimpan saat POST, supaya refresh/back tidak dobel.
+        if request.method == "POST":
+            top_songs_summary = [
+                {
+                    "id": item["song"].id,
+                    "title": item["song"].title,
+                    "artist": item["song"].artist,
+                    "score": item["score"],
+                }
+                for item in recommendations[:3]
+            ]
+            session_repository.add_mood_history(
+                story=story,
+                detected_mood=detected["mood"],
+                detected_energy=detected["energy"],
+                detected_activity=detected["activity"],
+                top_songs=top_songs_summary,
+            )
 
     return render_template(
         "recommendations.html",
@@ -94,6 +97,33 @@ def recommend():
         favorite_ids=session_repository.get_favorites(),
         error=error,
     )
+
+
+def _build_catalog_itunes_query(filters):
+    """Tentukan kata kunci pencarian iTunes dari filter halaman katalog."""
+    if filters["q"]:
+        return filters["q"]
+
+    mood_terms = {
+        "senang": "happy",
+        "sedih": "sad",
+        "tenang": "relaxing",
+        "semangat": "motivational",
+        "fokus": "focus study",
+    }
+    activity_terms = {
+        "belajar": "study",
+        "olahraga": "workout",
+        "perjalanan": "road trip",
+        "santai": "chill",
+        "tidur": "sleep",
+    }
+    parts = []
+    if filters["mood"]:
+        parts.append(mood_terms.get(filters["mood"], filters["mood"]))
+    if filters["activity"]:
+        parts.append(activity_terms.get(filters["activity"], filters["activity"]))
+    return " ".join(parts).strip()
 
 
 @main_bp.get("/catalog")
@@ -106,11 +136,21 @@ def catalog():
     songs = catalog_repository.list_songs(filters=filters)
     favorite_ids = session_repository.get_favorites()
 
+    has_active_filter = any(filters.values())
+    itunes_results = []
+    itunes_error = None
+    itunes_query = _build_catalog_itunes_query(filters) if has_active_filter else ""
+    if itunes_query:
+        itunes_results, itunes_error, _ = search_songs(itunes_query, search_type="title_artist")
+
     return render_template(
         "catalog.html",
         songs=songs,
         filters=filters,
         favorite_ids=favorite_ids,
+        has_active_filter=has_active_filter,
+        itunes_results=itunes_results,
+        itunes_error=itunes_error,
     )
 
 
@@ -118,6 +158,9 @@ def catalog():
 def toggle_favorite(song_id):
     session_repository.toggle_favorite(song_id)
     next_url = request.form.get("next") or request.referrer or url_for("main.catalog")
+    # Hanya izinkan redirect ke path internal, bukan URL luar.
+    if not next_url.startswith("/") or next_url.startswith("//"):
+        next_url = url_for("main.catalog")
     return redirect(next_url)
 
 
@@ -139,21 +182,80 @@ def history():
     return render_template("history.html", entries=entries)
 
 
+def _build_song_detail_context(song):
+    """Siapkan lirik, pesan motivasi, dan pemutar YouTube untuk halaman detail."""
+    lyrics = find_lyrics_snippet(
+        song["title"],
+        song["artist"],
+        song.get("album") or "",
+        song.get("duration") or 0,
+    )
+    youtube = find_youtube_video(
+        song["title"],
+        song["artist"],
+        preferred_video_id=song.get("youtube_id"),
+    )
+    message = create_message(song.get("mood") or "")
+    return lyrics, youtube, message
+
+
 @main_bp.get("/song/<int:song_id>")
 def song_detail(song_id):
     song, error = get_song_detail(song_id)
     lyrics = None
+    youtube = None
     message = None
     if song:
-        lyrics = find_lyrics_snippet(
-            song["title"], song["artist"], song["album"], song["duration"]
-        )
-        message = create_message("")
+        lyrics, youtube, message = _build_song_detail_context(song)
     return render_template(
         "song_detail.html",
         song=song,
         song_id=song_id,
         lyrics=lyrics,
+        youtube=youtube,
         message=message,
         error=error,
+    )
+
+
+@main_bp.get("/catalog/<int:song_id>")
+def catalog_song_detail(song_id):
+    catalog_song = catalog_repository.get_song(song_id)
+    if not catalog_song:
+        return render_template(
+            "song_detail.html",
+            song=None,
+            song_id=song_id,
+            lyrics=None,
+            youtube=None,
+            message=None,
+            error="Lagu tidak ditemukan di katalog lokal.",
+        )
+
+    song = {
+        "id": catalog_song.id,
+        "title": catalog_song.title,
+        "artist": catalog_song.artist,
+        "album": None,
+        "cover_url": None,
+        "preview_url": catalog_song.preview_url,
+        "listen_url": catalog_song.listen_url,
+        "duration": 0,
+        "genre": None,
+        "release_date": None,
+        "mood": catalog_song.mood,
+        "energy": catalog_song.energy,
+        "activity": catalog_song.activity,
+        "youtube_id": catalog_song.youtube_id,
+        "source": "Katalog lokal",
+    }
+    lyrics, youtube, message = _build_song_detail_context(song)
+    return render_template(
+        "song_detail.html",
+        song=song,
+        song_id=song_id,
+        lyrics=lyrics,
+        youtube=youtube,
+        message=message,
+        error=None,
     )

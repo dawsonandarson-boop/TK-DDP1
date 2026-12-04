@@ -49,12 +49,35 @@
   const moodInput = document.getElementById("selected-mood");
   const moodChips = document.querySelectorAll(".mood-chip");
 
+  // Samakan dengan urutan _guess_mood() di search_service.py
+  const moodKeywords = {
+    senang: ["senang", "bahagia", "happy", "ceria"],
+    sedih: ["sedih", "galau", "patah hati", "kecewa", "rindu", "kangen"],
+    tenang: ["tenang", "santai", "relaks", "tidur", "belajar", "lelah", "capek"],
+    semangat: ["semangat", "energi", "olahraga", "fokus", "kerja"],
+  };
+
+  function detectMoodPreview(text) {
+    const lower = text.toLowerCase();
+    for (const [mood, words] of Object.entries(moodKeywords)) {
+      if (words.some((word) => lower.includes(word))) {
+        return mood;
+      }
+    }
+    return "netral";
+  }
+
+  function applyMoodPreview(text) {
+    document.body.dataset.mood = detectMoodPreview(text);
+  }
+
   moodChips.forEach((chip) => {
     chip.addEventListener("click", () => {
       moodChips.forEach((item) => item.setAttribute("aria-pressed", "false"));
       chip.setAttribute("aria-pressed", "true");
       queryInput.value = chip.dataset.prompt;
       moodInput.value = chip.dataset.mood;
+      document.body.dataset.mood = chip.dataset.mood || "netral";
       queryInput.focus();
     });
   });
@@ -62,6 +85,11 @@
   queryInput.addEventListener("input", () => {
     moodChips.forEach((item) => item.setAttribute("aria-pressed", "false"));
     moodInput.value = "";
+    applyMoodPreview(queryInput.value);
   });
+
+  if (queryInput.value) {
+    applyMoodPreview(queryInput.value);
+  }
 </script>
 {% endblock %}

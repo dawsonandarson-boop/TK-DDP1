@@ -16,9 +16,12 @@
       if (meta) meta.setAttribute("content", theme === "dark" ? "#0f1714" : "#fbfcf9");
     })();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-mood="{% block body_mood %}netral{% endblock %}">
   <header class="site-header">
     <a class="brand" href="{{ url_for('main.home') }}" aria-label="rasa, beranda">
       <span class="brand-note" aria-hidden="true">♫</span>
@@ -29,6 +32,7 @@
     <nav class="main-nav" aria-label="Navigasi utama">
       <a href="{{ url_for('main.home') }}" class="{% if request.endpoint == 'main.home' %}active{% endif %}">Beranda</a>
       <a href="{{ url_for('main.catalog') }}" class="{% if request.endpoint == 'main.catalog' %}active{% endif %}">Katalog</a>
+      <a href="{{ url_for('main.recommend') }}" class="{% if request.endpoint == 'main.recommend' %}active{% endif %}">Rekomendasi</a>
       <a href="{{ url_for('main.favorites') }}" class="{% if request.endpoint == 'main.favorites' %}active{% endif %}">Favorit</a>
       <a href="{{ url_for('main.history') }}" class="{% if request.endpoint == 'main.history' %}active{% endif %}">Riwayat</a>
     </nav>
@@ -50,7 +54,7 @@
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
-      <a class="profile-mark" href="{{ url_for('main.home') }}" aria-label="Kembali ke beranda">M</a>
+      <a class="profile-mark" href="{{ url_for('main.home') }}" aria-label="Kembali ke beranda">R</a>
     </div>
   </header>
 

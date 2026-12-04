@@ -1,6 +1,8 @@
 """Pabrik aplikasi Flask dan registrasi route."""
 from flask import Flask
 
+import moodify.config  # noqa: F401 - muat .env lokal saat package diimpor
+
 
 def create_app():
     # Template dan static berada di root proyek, sejajar dengan app.py.

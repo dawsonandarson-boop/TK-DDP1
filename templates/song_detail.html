@@ -1,21 +1,67 @@
 {% extends "base.html" %}
 {% block title %}{% if song %}{{ song.title }} · rasa.{% else %}Detail lagu · rasa.{% endif %}{% endblock %}
+{% block body_mood %}{{ song.mood if song and song.mood else 'netral' }}{% endblock %}
 {% block content %}
 {% if error %}
   <div class="empty-state"><div class="empty-icon" aria-hidden="true">♫</div><h2>Detail lagu belum tersedia</h2><p>{{ error }}</p></div>
 {% elif song %}
   <section class="detail-hero">
     <p class="eyebrow">DETAIL LAGU · {{ song.source }}</p>
-    {% if song.cover_url %}<img class="detail-cover" src="{{ song.cover_url }}" alt="Sampul album {{ song.album }}">{% else %}<div class="detail-cover-fallback">♫</div>{% endif %}
+    {% if song.cover_url %}<img class="detail-cover" src="{{ song.cover_url }}" alt="Sampul album {{ song.album or song.title }}">{% else %}<div class="detail-cover-fallback">♫</div>{% endif %}
     <h1>{{ song.title }}</h1>
-    <p class="detail-meta">{{ song.artist }} <span>·</span> {{ song.album }}</p>
+    <p class="detail-meta">{{ song.artist }}{% if song.album %} <span>·</span> {{ song.album }}{% endif %}</p>
     <div class="detail-facts">
       {% if song.genre %}<span>{{ song.genre }}</span>{% endif %}
       {% if song.release_date %}<span>Rilis {{ song.release_date }}</span>{% endif %}
+      {% if song.mood is defined and song.mood %}<span>Mood {{ song.mood }}</span>{% endif %}
+      {% if song.energy is defined and song.energy is not none %}<span>Energi {{ song.energy }}/10</span>{% endif %}
+      {% if song.activity is defined and song.activity %}<span>{{ song.activity|capitalize }}</span>{% endif %}
     </div>
-    {% if song.preview_url %}<audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio><small class="attribution">Preview provided courtesy of iTunes</small>{% endif %}
-    {% if song.listen_url %}<a class="primary-button inline-button" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan lagu penuh <span aria-hidden="true">↗</span></a>{% endif %}
+    {% if song.preview_url %}
+      <audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio>
+      <small class="attribution">Cuplikan 30 detik · Preview provided courtesy of iTunes</small>
+    {% endif %}
+    {% if song.listen_url %}
+      <a class="primary-button inline-button" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Buka di platform luar <span aria-hidden="true">↗</span></a>
+    {% endif %}
   </section>
+
+  <section class="detail-panel player-panel" aria-label="Pemutar lagu penuh">
+    <p class="eyebrow">PUTAR LAGU PENUH · YOUTUBE</p>
+    {% if youtube and youtube.embed_url %}
+      <div class="video-frame">
+        <iframe
+          src="{{ youtube.embed_url }}"
+          title="Pemutar YouTube untuk {{ song.title }} - {{ song.artist }}"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen>
+        </iframe>
+      </div>
+      <div class="player-meta">
+        <small class="muted">
+          {% if youtube.video_title %}{{ youtube.video_title }}{% if youtube.channel_title %} · {{ youtube.channel_title }}{% endif %}{% else %}Diputar lewat YouTube Embed.{% endif %}
+        </small>
+        <a class="text-link" href="{{ youtube.watch_url }}" target="_blank" rel="noopener noreferrer">Tonton di YouTube <span aria-hidden="true">↗</span></a>
+      </div>
+    {% elif youtube and youtube.status == 'missing_api_key' %}
+      <p class="player-note">
+        Pemutar YouTube langsung di halaman ini membutuhkan environment variable <code>YOUTUBE_API_KEY</code>.
+        Untuk sementara, kamu tetap bisa memutar lagu penuh langsung di YouTube.
+      </p>
+      <a class="primary-button inline-button player-fallback-btn" href="{{ youtube.search_url }}" target="_blank" rel="noopener noreferrer">Putar di YouTube <span aria-hidden="true">↗</span></a>
+    {% elif youtube %}
+      <p class="muted player-note">Video YouTube yang dapat di-embed belum ditemukan untuk lagu ini.</p>
+      <a class="text-link" href="{{ youtube.search_url }}" target="_blank" rel="noopener noreferrer">Cari manual di YouTube <span aria-hidden="true">↗</span></a>
+    {% else %}
+      <p class="player-note">
+        Pemutar YouTube belum termuat. Coba restart server Flask agar pembaruan backend aktif, atau putar langsung di YouTube.
+      </p>
+      <a class="primary-button inline-button player-fallback-btn" href="https://www.youtube.com/results?search_query={{ (song.title ~ ' ' ~ song.artist)|urlencode }}" target="_blank" rel="noopener noreferrer">Putar di YouTube <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </section>
+
   <section class="detail-panel">
     <p class="eyebrow">POTONGAN LIRIK</p>
     {% if lyrics %}<blockquote>{{ lyrics }}</blockquote><small class="muted">Sumber: LRCLIB</small>
@@ -26,5 +72,5 @@
     <p>{{ message }}</p>
   </section>
 {% endif %}
-<a class="back-link" href="{{ url_for('main.search') }}"><span aria-hidden="true">←</span> Kembali ke hasil pencarian</a>
+<a class="back-link" href="{{ request.referrer or url_for('main.home') }}"><span aria-hidden="true">←</span> Kembali</a>
 {% endblock %}
