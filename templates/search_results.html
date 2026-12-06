@@ -56,7 +56,17 @@
               <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan lagu <span aria-hidden="true">↗</span></a>
             {% endif %}
             {% if song.id %}
-              <a class="text-link secondary-link" href="{{ url_for('main.song_detail', song_id=song.id) }}">Putar penuh &amp; detail</a>
+              {% set active_mood = selected_mood or (prompt_info.mood if prompt_info else '') %}
+              <a class="text-link secondary-link" href="{{ url_for('main.song_detail', song_id=song.id, mood=active_mood, back=request.full_path.rstrip('?')) }}">Putar penuh &amp; detail</a>
+              <form method="post" action="{{ url_for('main.toggle_itunes_favorite', song_id=song.id) }}">
+                <input type="hidden" name="title" value="{{ song.title }}">
+                <input type="hidden" name="artist" value="{{ song.artist }}">
+                <input type="hidden" name="listen_url" value="{{ song.listen_url or '' }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="text-link favorite-button" type="submit">
+                  {{ '♥ Tersimpan' if song.id in itunes_favorite_ids else '♡ Simpan' }}
+                </button>
+              </form>
             {% endif %}
           </div>
         </div>

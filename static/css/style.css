@@ -396,6 +396,36 @@ h1, h2, p { overflow-wrap: anywhere; }
 .detail-facts span { padding: 6px 11px; border-radius: 99px; background: var(--surface-soft); color: var(--ink-soft); font-size: .78rem; }
 .detail-hero audio { max-width: 420px; display: block; margin: 20px auto 5px; }
 .detail-hero .inline-button { margin-top: 19px; }
+.detail-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 19px;
+}
+.detail-actions .inline-button { margin-top: 0; }
+.detail-actions form { margin: 0; }
+.secondary-button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.secondary-button:hover {
+  background: var(--surface-soft);
+  border-color: var(--chip-active-border);
+  color: var(--green-dark);
+  transform: translateY(-1px);
+}
 .detail-panel { margin: 0 0 15px; padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
 .detail-panel blockquote { margin: 10px 0; color: var(--ink-soft); font-size: 1.1rem; line-height: 1.7; }
 .detail-panel > p:last-child { margin-bottom: 0; color: var(--ink-soft); line-height: 1.65; }
@@ -712,12 +742,21 @@ h1, h2, p { overflow-wrap: anywhere; }
   gap: 6px;
   margin-top: 12px;
 }
-.history-songs span {
+.history-songs span,
+.history-song-link {
   padding: 5px 10px;
+  border: 1px solid transparent;
   border-radius: 99px;
   background: var(--surface-tint);
   color: var(--ink-soft);
   font-size: .76rem;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.history-song-link:hover {
+  background: var(--green-pale);
+  border-color: var(--chip-active-border);
+  color: var(--green-dark);
 }
 
 /* Header responsif untuk 5 menu */

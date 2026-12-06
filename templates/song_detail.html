@@ -21,9 +21,29 @@
       <audio controls preload="none" src="{{ song.preview_url }}">Browser kamu tidak mendukung pemutar audio.</audio>
       <small class="attribution">Cuplikan 30 detik · Preview provided courtesy of iTunes</small>
     {% endif %}
-    {% if song.listen_url %}
-      <a class="primary-button inline-button" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Buka di platform luar <span aria-hidden="true">↗</span></a>
-    {% endif %}
+    <div class="detail-actions">
+      {% if song.listen_url %}
+        <a class="primary-button inline-button" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Buka di platform luar <span aria-hidden="true">↗</span></a>
+      {% endif %}
+      {% if is_catalog %}
+        <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="secondary-button inline-button" type="submit">
+            {{ '♥ Tersimpan di favorit' if is_favorite else '♡ Simpan ke favorit' }}
+          </button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ url_for('main.toggle_itunes_favorite', song_id=song.id) }}">
+          <input type="hidden" name="title" value="{{ song.title }}">
+          <input type="hidden" name="artist" value="{{ song.artist }}">
+          <input type="hidden" name="listen_url" value="{{ song.listen_url or '' }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="secondary-button inline-button" type="submit">
+            {{ '♥ Tersimpan di favorit' if is_favorite else '♡ Simpan ke favorit' }}
+          </button>
+        </form>
+      {% endif %}
+    </div>
   </section>
 
   <section class="detail-panel player-panel" aria-label="Pemutar lagu penuh">
@@ -72,5 +92,5 @@
     <p>{{ message }}</p>
   </section>
 {% endif %}
-<a class="back-link" href="{{ request.referrer or url_for('main.home') }}"><span aria-hidden="true">←</span> Kembali</a>
+<a class="back-link" href="{{ back_url or request.referrer or url_for('main.home') }}"><span aria-hidden="true">←</span> Kembali</a>
 {% endblock %}

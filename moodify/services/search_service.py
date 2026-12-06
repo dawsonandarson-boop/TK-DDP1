@@ -1,6 +1,7 @@
 """Pencarian lagu lewat iTunes Search API dan normalisasi hasil Moodify."""
 import json
 import os
+import time
 import requests
 
 """
@@ -12,6 +13,28 @@ mendapatkan lagu yang kita butuhkan. Nah kalo bagian def understand_prompt(promp
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
 CLIENT_HEADERS = {"User-Agent": "Moodify/0.1 (student music discovery project)"}
+SEARCH_CACHE_TTL_SECONDS = 600  # 10 menit
+MAX_CACHE_SIZE = 128
+
+_SEARCH_CACHE = {}
+_DETAIL_CACHE = {}
+
+
+def _get_cached(cache, key):
+    entry = cache.get(key)
+    if not entry:
+        return None
+    expires_at, value = entry
+    if time.monotonic() > expires_at:
+        cache.pop(key, None)
+        return None
+    return value
+
+
+def _set_cached(cache, key, value):
+    if len(cache) >= MAX_CACHE_SIZE:
+        cache.pop(next(iter(cache)), None)
+    cache[key] = (time.monotonic() + SEARCH_CACHE_TTL_SECONDS, value)
 
 
 def _artwork_url(item):
@@ -112,6 +135,16 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
     if not query:
         return [], None, None
 
+    cache_key = (query.casefold(), search_type, (selected_mood or "").casefold())
+    cached = _get_cached(_SEARCH_CACHE, cache_key)
+    if cached is not None:
+        cached_songs, cached_prompt = cached
+        return (
+            [dict(song) for song in cached_songs],
+            None,
+            dict(cached_prompt) if cached_prompt else None,
+        )
+
     prompt_info = understand_prompt(query) if search_type == "prompt" else None
     search_term = prompt_info["keywords"] if prompt_info else query
     if selected_mood:
@@ -158,11 +191,20 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
 
     for song in songs:
         song["prompt_info"] = prompt_info
+    _set_cached(
+        _SEARCH_CACHE,
+        cache_key,
+        ([dict(song) for song in songs], dict(prompt_info) if prompt_info else None),
+    )
     return songs, None, prompt_info
 
 
 def get_song_detail(track_id):
     """Ambil detail lagu dari iTunes berdasarkan trackId."""
+    cached = _get_cached(_DETAIL_CACHE, int(track_id))
+    if cached is not None:
+        return dict(cached), None
+
     try:
         response = requests.get(
             ITUNES_LOOKUP_URL,
@@ -179,7 +221,7 @@ def get_song_detail(track_id):
         return None, "Lagu tidak ditemukan di iTunes."
 
     item = items[0]
-    return {
+    detail = {
         "id": item.get("trackId"),
         "title": item.get("trackName", "Judul tidak tersedia"),
         "artist": item.get("artistName", "Artis tidak tersedia"),
@@ -191,4 +233,6 @@ def get_song_detail(track_id):
         "genre": item.get("primaryGenreName"),
         "release_date": item.get("releaseDate", "")[:10],
         "source": "iTunes",
-    }, None
+    }
+    _set_cached(_DETAIL_CACHE, int(track_id), dict(detail))
+    return detail, None

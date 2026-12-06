@@ -9,7 +9,7 @@
     Kadang, ada lirik yang lebih tahu cara bercerita. Temukan lagu lewat kata-kata yang mewakili perasaanmu.
   </p>
 
-  <form class="emotion-form" action="{{ url_for('main.search') }}" method="post">
+  <form class="emotion-form" action="{{ url_for('main.search') }}" method="get">
     <input type="hidden" name="search_type" value="prompt">
     <input type="hidden" name="mood" id="selected-mood" value="">
     <label class="visually-hidden" for="query">Ceritakan perasaanmu</label>

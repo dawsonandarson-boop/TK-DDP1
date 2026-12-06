@@ -113,6 +113,16 @@
           media.addListener(onSystemChange);
         }
       }
+
+      document.addEventListener("play", function (event) {
+        var target = event.target;
+        if (!target || target.tagName !== "AUDIO") return;
+        document.querySelectorAll("audio").forEach(function (audio) {
+          if (audio !== target && !audio.paused) {
+            audio.pause();
+          }
+        });
+      }, true);
     })();
   </script>
   {% block scripts %}{% endblock %}

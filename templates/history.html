@@ -26,7 +26,11 @@
         {% if entry.recommendations %}
           <div class="history-songs">
             {% for song in entry.recommendations %}
-              <span>{{ song.title }} — {{ song.artist }}</span>
+              {% if song.id %}
+                <a class="history-song-link" href="{{ url_for('main.catalog_song_detail', song_id=song.id, back=url_for('main.history')) }}">{{ song.title }} — {{ song.artist }}</a>
+              {% else %}
+                <span>{{ song.title }} — {{ song.artist }}</span>
+              {% endif %}
             {% endfor %}
           </div>
         {% endif %}

@@ -7,7 +7,7 @@
   <p>Tempat untuk kembali ke lagu yang terasa dekat.</p>
 </section>
 
-{% if songs %}
+{% if songs or itunes_songs %}
   <section class="simple-list">
     {% for song in songs %}
       <article class="mini-song-card">
@@ -17,11 +17,33 @@
           <p>{{ song.artist }}{% if song.mood %} · {{ song.mood }}{% endif %}</p>
         </div>
         <div class="mini-actions">
-          <a class="text-link secondary-link" href="{{ url_for('main.catalog_song_detail', song_id=song.id) }}">Putar penuh</a>
+          <a class="text-link secondary-link" href="{{ url_for('main.catalog_song_detail', song_id=song.id, back=url_for('main.favorites')) }}">Putar penuh</a>
           {% if song.listen_url %}
             <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
           {% endif %}
           <form method="post" action="{{ url_for('main.toggle_favorite', song_id=song.id) }}">
+            <input type="hidden" name="next" value="{{ url_for('main.favorites') }}">
+            <button class="icon-button" type="submit" aria-label="Hapus {{ song.title }} dari favorit">♥</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+    {% for song in itunes_songs %}
+      <article class="mini-song-card">
+        <div class="mini-note" aria-hidden="true">♫</div>
+        <div class="mini-info">
+          <h2>{{ song.title }}</h2>
+          <p>{{ song.artist }} · iTunes</p>
+        </div>
+        <div class="mini-actions">
+          <a class="text-link secondary-link" href="{{ url_for('main.song_detail', song_id=song.id, back=url_for('main.favorites')) }}">Putar penuh</a>
+          {% if song.listen_url %}
+            <a class="text-link" href="{{ song.listen_url }}" target="_blank" rel="noopener noreferrer">Dengarkan <span aria-hidden="true">↗</span></a>
+          {% endif %}
+          <form method="post" action="{{ url_for('main.toggle_itunes_favorite', song_id=song.id) }}">
+            <input type="hidden" name="title" value="{{ song.title }}">
+            <input type="hidden" name="artist" value="{{ song.artist }}">
+            <input type="hidden" name="listen_url" value="{{ song.listen_url or '' }}">
             <input type="hidden" name="next" value="{{ url_for('main.favorites') }}">
             <button class="icon-button" type="submit" aria-label="Hapus {{ song.title }} dari favorit">♥</button>
           </form>
