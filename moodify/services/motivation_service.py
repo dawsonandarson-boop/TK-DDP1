@@ -1,7 +1,9 @@
 """Pesan motivasi sesuai mood dengan dukungan opsional Gemini dan fallback lokal."""
-import os
 import random
+import threading
 import time
+
+from moodify.services.gemini_client import get_gemini_client, get_gemini_model
 
 _FALLBACK_MESSAGES = {
     "senang": [
@@ -27,6 +29,7 @@ _FALLBACK_MESSAGES = {
 }
 _DEFAULT_MESSAGE = "Semoga lagu ini menemani harimu dengan baik."
 
+_CACHE_LOCK = threading.Lock()
 _MESSAGE_CACHE = {}
 _CACHE_TTL_SECONDS = 3600
 
@@ -40,19 +43,17 @@ def create_message(mood, use_gemini=False, song_title="", artist=""):
     if not use_gemini:
         return fallback
 
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    cache_key = (clean_mood, song_title.casefold().strip(), artist.casefold().strip())
+    with _CACHE_LOCK:
+        cached = _MESSAGE_CACHE.get(cache_key)
+        if cached and time.monotonic() < cached[0]:
+            return cached[1]
+
+    client = get_gemini_client(timeout_ms=4000)
+    if client is None:
         return fallback
 
-    cache_key = (clean_mood, song_title.casefold().strip(), artist.casefold().strip())
-    cached = _MESSAGE_CACHE.get(cache_key)
-    if cached and time.monotonic() < cached[0]:
-        return cached[1]
-
     try:
-        from google import genai
-
-        client = genai.Client(api_key=api_key)
         mood_label = clean_mood or "netral"
         song_hint = f" yang sedang mendengarkan '{song_title}' oleh {artist}" if song_title else ""
         prompt = (
@@ -61,16 +62,17 @@ def create_message(mood, use_gemini=False, song_title="", artist=""):
             "Jangan pakai emoji, jangan menggurui, cukup singkat dan empatik."
         )
         response = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            model=get_gemini_model(),
             contents=prompt,
-            config={"temperature": 0.7},
+            config={"temperature": 0.7, "max_output_tokens": 120},
         )
         text = (response.text or "").strip().strip('"')
         if not text:
             return fallback
-        if len(_MESSAGE_CACHE) >= 128:
-            _MESSAGE_CACHE.pop(next(iter(_MESSAGE_CACHE)), None)
-        _MESSAGE_CACHE[cache_key] = (time.monotonic() + _CACHE_TTL_SECONDS, text)
+        with _CACHE_LOCK:
+            if len(_MESSAGE_CACHE) >= 128:
+                _MESSAGE_CACHE.pop(next(iter(_MESSAGE_CACHE)), None)
+            _MESSAGE_CACHE[cache_key] = (time.monotonic() + _CACHE_TTL_SECONDS, text)
         return text
     except Exception:
         return fallback

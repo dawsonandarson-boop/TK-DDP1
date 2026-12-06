@@ -1,6 +1,7 @@
 """Layanan pencarian video YouTube untuk pemutar embed lagu penuh."""
 import html
 import os
+import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlencode
@@ -15,7 +16,9 @@ YOUTUBE_SEARCH_BASE = "https://www.youtube.com/results?"
 CACHE_TTL_SECONDS = 60 * 60 * 24  # 24 jam
 MAX_CACHE_SIZE = 256
 
+_CACHE_LOCK = threading.Lock()
 _VIDEO_CACHE: Dict[Tuple[str, str], Tuple[float, Dict[str, Any]]] = {}
+_SESSION = requests.Session()
 
 
 def build_youtube_search_url(title: str, artist: str = "") -> str:
@@ -104,21 +107,23 @@ def _pick_best_video(items: List[Dict[str, Any]], title: str, artist: str) -> Op
 
 
 def _get_cached(cache_key: Tuple[str, str]) -> Optional[Dict[str, Any]]:
-    cached = _VIDEO_CACHE.get(cache_key)
-    if not cached:
-        return None
-    expires_at, payload = cached
-    if time.monotonic() > expires_at:
-        _VIDEO_CACHE.pop(cache_key, None)
-        return None
-    return dict(payload)
+    with _CACHE_LOCK:
+        cached = _VIDEO_CACHE.get(cache_key)
+        if not cached:
+            return None
+        expires_at, payload = cached
+        if time.monotonic() > expires_at:
+            _VIDEO_CACHE.pop(cache_key, None)
+            return None
+        return dict(payload)
 
 
 def _set_cached(cache_key: Tuple[str, str], payload: Dict[str, Any]) -> None:
-    if len(_VIDEO_CACHE) >= MAX_CACHE_SIZE:
-        oldest_key = next(iter(_VIDEO_CACHE))
-        _VIDEO_CACHE.pop(oldest_key, None)
-    _VIDEO_CACHE[cache_key] = (time.monotonic() + CACHE_TTL_SECONDS, dict(payload))
+    with _CACHE_LOCK:
+        if len(_VIDEO_CACHE) >= MAX_CACHE_SIZE:
+            oldest_key = next(iter(_VIDEO_CACHE))
+            _VIDEO_CACHE.pop(oldest_key, None)
+        _VIDEO_CACHE[cache_key] = (time.monotonic() + CACHE_TTL_SECONDS, dict(payload))
 
 
 def find_youtube_video(
@@ -161,7 +166,7 @@ def find_youtube_video(
     }
 
     try:
-        response = requests.get(YOUTUBE_SEARCH_URL, params=params, timeout=10)
+        response = _SESSION.get(YOUTUBE_SEARCH_URL, params=params, timeout=5)
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError):

@@ -1,4 +1,5 @@
 """Route halaman Moodify."""
+from concurrent.futures import ThreadPoolExecutor
 from flask import Blueprint, redirect, render_template, request, url_for
 from moodify.services.search_service import search_songs, get_song_detail
 from moodify.services.lyrics_service import find_lyrics_snippet
@@ -209,25 +210,32 @@ def history():
 
 
 def _build_song_detail_context(song, mood_hint=""):
-    """Siapkan lirik, pesan motivasi, dan pemutar YouTube untuk halaman detail."""
-    lyrics = find_lyrics_snippet(
-        song["title"],
-        song["artist"],
-        song.get("album") or "",
-        song.get("duration") or 0,
-    )
-    youtube = find_youtube_video(
-        song["title"],
-        song["artist"],
-        preferred_video_id=song.get("youtube_id"),
-    )
+    """Siapkan lirik, pesan motivasi, dan pemutar YouTube secara paralel."""
     mood_value = song.get("mood") or mood_hint or ""
-    message = create_message(
-        mood_value,
-        use_gemini=True,
-        song_title=song["title"],
-        artist=song["artist"],
-    )
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        lyrics_future = executor.submit(
+            find_lyrics_snippet,
+            song["title"],
+            song["artist"],
+            song.get("album") or "",
+            song.get("duration") or 0,
+        )
+        youtube_future = executor.submit(
+            find_youtube_video,
+            song["title"],
+            song["artist"],
+            song.get("youtube_id"),
+        )
+        message_future = executor.submit(
+            create_message,
+            mood_value,
+            True,
+            song["title"],
+            song["artist"],
+        )
+        lyrics = lyrics_future.result()
+        youtube = youtube_future.result()
+        message = message_future.result()
     return lyrics, youtube, message
 
 

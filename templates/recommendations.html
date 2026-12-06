@@ -13,7 +13,7 @@
   <textarea id="story" name="story" rows="3"
             placeholder="Contoh: Aku lagi sedih dan ingin lagu yang tenang..."
             required>{{ story }}</textarea>
-  <button class="primary-button" type="submit">Dapatkan rekomendasi <span aria-hidden="true">✧</span></button>
+  <button class="primary-button" type="submit" data-loading-label="Mencari kecocokan...">Dapatkan rekomendasi <span aria-hidden="true">✧</span></button>
 </form>
 
 {% if error %}

@@ -235,6 +235,7 @@ h1, h2, p { overflow-wrap: anywhere; }
   transition: background .18s ease, transform .18s ease;
 }
 .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+.primary-button.is-loading { opacity: .82; cursor: wait; transform: none; }
 .emotion-form .primary-button { width: 100%; margin-top: 14px; font-size: 1.05rem; }
 .emotion-form .primary-button span { font-size: 1.25rem; }
 .quick-start {

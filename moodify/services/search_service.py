@@ -1,8 +1,11 @@
 """Pencarian lagu lewat iTunes Search API dan normalisasi hasil Moodify."""
 import json
 import os
+import threading
 import time
 import requests
+
+from moodify.services.gemini_client import get_gemini_client, get_gemini_model
 
 """
 nah ini emang agak banyak tapi konsepnya masih bisa aku pahami. Url yang kita masukkan ke variabel itu digunakan sebagi api untuk menagmbil data
@@ -16,25 +19,31 @@ CLIENT_HEADERS = {"User-Agent": "Moodify/0.1 (student music discovery project)"}
 SEARCH_CACHE_TTL_SECONDS = 600  # 10 menit
 MAX_CACHE_SIZE = 128
 
+_CACHE_LOCK = threading.Lock()
+_PROMPT_CACHE = {}
 _SEARCH_CACHE = {}
 _DETAIL_CACHE = {}
+_SESSION = requests.Session()
+_SESSION.headers.update(CLIENT_HEADERS)
 
 
 def _get_cached(cache, key):
-    entry = cache.get(key)
-    if not entry:
-        return None
-    expires_at, value = entry
-    if time.monotonic() > expires_at:
-        cache.pop(key, None)
-        return None
-    return value
+    with _CACHE_LOCK:
+        entry = cache.get(key)
+        if not entry:
+            return None
+        expires_at, value = entry
+        if time.monotonic() > expires_at:
+            cache.pop(key, None)
+            return None
+        return value
 
 
 def _set_cached(cache, key, value):
-    if len(cache) >= MAX_CACHE_SIZE:
-        cache.pop(next(iter(cache)), None)
-    cache[key] = (time.monotonic() + SEARCH_CACHE_TTL_SECONDS, value)
+    with _CACHE_LOCK:
+        if len(cache) >= MAX_CACHE_SIZE:
+            cache.pop(next(iter(cache)), None)
+        cache[key] = (time.monotonic() + SEARCH_CACHE_TTL_SECONDS, value)
 
 
 def _artwork_url(item):
@@ -64,27 +73,33 @@ def _prompt_to_keywords(prompt):
 
 def understand_prompt(prompt):
     """Pakai Gemini bila dikonfigurasi; selain itu gunakan fallback lokal."""
+    clean_prompt = (prompt or "").strip()
     fallback = {
-        "keywords": _prompt_to_keywords(prompt),
-        "mood": _guess_mood(prompt),
+        "keywords": _prompt_to_keywords(clean_prompt),
+        "mood": _guess_mood(clean_prompt),
         "energy": "sedang",
         "used_gemini": False,
     }
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
+    if not clean_prompt:
+        return fallback
+
+    prompt_key = clean_prompt.casefold()
+    cached = _get_cached(_PROMPT_CACHE, prompt_key)
+    if cached is not None:
+        return dict(cached)
+
+    client = get_gemini_client(timeout_ms=4000)
+    if client is None:
         return fallback
 
     try:
-        from google import genai
-
-        client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+            model=get_gemini_model(),
             contents=(
                 "Ubah prompt pengguna menjadi kata pencarian singkat untuk katalog musik. "
                 "Jangan menyebut judul atau artis yang tidak diminta. Pilih mood dari "
                 "senang, sedih, tenang, semangat, atau netral; energy dari rendah, sedang, "
-                "atau tinggi. Prompt: " + prompt
+                "atau tinggi. Prompt: " + clean_prompt
             ),
             config={
                 "response_mime_type": "application/json",
@@ -98,18 +113,21 @@ def understand_prompt(prompt):
                     "required": ["keywords", "mood", "energy"],
                 },
                 "temperature": 0.2,
+                "max_output_tokens": 120,
             },
         )
         parsed = json.loads(response.text)
         keywords = parsed.get("keywords", "").strip()
         if not keywords:
             return fallback
-        return {
+        result = {
             "keywords": keywords[:100],
             "mood": parsed.get("mood", "netral"),
             "energy": parsed.get("energy", "sedang"),
             "used_gemini": True,
         }
+        _set_cached(_PROMPT_CACHE, prompt_key, dict(result))
+        return result
     except Exception:
         # Pencarian tetap bisa dipakai bila SDK/API/model sedang gagal.
         return fallback
@@ -165,8 +183,8 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
     }
 
     try:
-        response = requests.get(
-            ITUNES_SEARCH_URL, params=params, headers=CLIENT_HEADERS, timeout=10
+        response = _SESSION.get(
+            ITUNES_SEARCH_URL, params=params, timeout=6
         )
         response.raise_for_status()
         payload = response.json()
@@ -206,11 +224,10 @@ def get_song_detail(track_id):
         return dict(cached), None
 
     try:
-        response = requests.get(
+        response = _SESSION.get(
             ITUNES_LOOKUP_URL,
             params={"id": track_id, "country": "id"},
-            headers=CLIENT_HEADERS,
-            timeout=10,
+            timeout=6,
         )
         response.raise_for_status()
         items = response.json().get("results", [])

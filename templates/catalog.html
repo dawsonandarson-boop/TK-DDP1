@@ -25,7 +25,7 @@
     {% endfor %}
   </select>
 
-  <button class="primary-button" type="submit">Cari &amp; Terapkan</button>
+  <button class="primary-button" type="submit" data-loading-label="Mencari...">Cari &amp; Terapkan</button>
   {% if has_active_filter %}
     <a class="catalog-reset" href="{{ url_for('main.catalog') }}">Reset</a>
   {% endif %}

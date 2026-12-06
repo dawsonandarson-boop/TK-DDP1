@@ -3,6 +3,8 @@ import requests
 
 LRCLIB_GET_URL = "https://lrclib.net/api/get"
 CLIENT_HEADERS = {"User-Agent": "Moodify/0.1 (student music discovery project)"}
+_SESSION = requests.Session()
+_SESSION.headers.update(CLIENT_HEADERS)
 
 
 def find_lyrics_snippet(title, artist, album="", duration=0):
@@ -14,9 +16,7 @@ def find_lyrics_snippet(title, artist, album="", duration=0):
         params["duration"] = duration
 
     try:
-        response = requests.get(
-            LRCLIB_GET_URL, params=params, headers=CLIENT_HEADERS, timeout=10
-        )
+        response = _SESSION.get(LRCLIB_GET_URL, params=params, timeout=4)
         if response.status_code == 404:
             return None
         response.raise_for_status()

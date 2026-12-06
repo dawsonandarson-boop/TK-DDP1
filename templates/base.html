@@ -123,6 +123,33 @@
           }
         });
       }, true);
+
+      function resetLoadingButtons() {
+        document.querySelectorAll("[data-loading-label]").forEach(function (btn) {
+          if (btn.dataset.originalHtml) {
+            btn.innerHTML = btn.dataset.originalHtml;
+          }
+          btn.disabled = false;
+          btn.classList.remove("is-loading");
+          btn.removeAttribute("aria-busy");
+        });
+      }
+
+      document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!form) return;
+        var btn = form.querySelector("[data-loading-label]");
+        if (!btn) return;
+        if (!btn.dataset.originalHtml) {
+          btn.dataset.originalHtml = btn.innerHTML;
+        }
+        btn.textContent = btn.dataset.loadingLabel;
+        btn.classList.add("is-loading");
+        btn.setAttribute("aria-busy", "true");
+        window.setTimeout(function () { btn.disabled = true; }, 0);
+      });
+
+      window.addEventListener("pageshow", resetLoadingButtons);
     })();
   </script>
   {% block scripts %}{% endblock %}
