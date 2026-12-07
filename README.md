@@ -360,7 +360,7 @@ Beberapa prompt yang bisa dicoba:
 - `Aku mau lagu buat nyetir malam`
 - `Lagu buat olahraga pagi`
 - `Lagu buat belajar dan fokus`
-- `lagu roahani`
+- `lagu rohani`
 - `lagu kpop buat semangat`
 - `lagu dangdut santai`
 
@@ -372,28 +372,6 @@ Yang perlu terlihat:
 4. Tema terang/gelap bisa diganti dan pilihannya bertahan setelah refresh.
 5. Tidak ada error di console browser.
 
-## Batasan dan catatan
-
-- iTunes hanya menyediakan **preview sekitar 30 detik**. Lagu penuh bergantung pada ketersediaan video YouTube.
-- Pencarian lagu memakai storefront **Indonesia** (`country=id`), jadi hasilnya condong ke lagu Indonesia.
-- Tanpa `YOUTUBE_API_KEY`, pencarian video memakai halaman publik YouTube. Cara ini bisa berubah jika YouTube mengubah struktur halamannya; API key lebih stabil.
-- Katalog masih kecil dan diisi manual. Hasil pencarian iTunes tidak otomatis menambah katalog.
-- Favorit dan riwayat hanya bertahan di sesi browser. Tidak ada sinkronisasi antarperangkat.
-- Belum ada test suite otomatis. Pemeriksaan saat ini dilakukan lewat Flask test client dan browser.
-- Gemini bersifat penyempurna, bukan syarat. Hasil tanpa Gemini tetap dapat dipakai.
-- Preview, lirik, dan video tetap milik penyedia masing-masing. Aplikasi hanya menautkan dan menampilkan melalui pemutar resmi.
-
-## Ide pengembangan
-
-- Pindahkan katalog ke SQLite dan buat halaman admin sederhana.
-- Simpan favorit/riwayat di database dengan ID sesi anonim agar tidak hilang saat cookie dibersihkan.
-- Tambahkan test `pytest` untuk parser prompt, ranking, dan aturan rekomendasi.
-- Buat kumpulan prompt evaluasi (“golden set”) untuk mengukur akurasi pencarian sebelum dan sesudah perubahan.
-- Gunakan structured output Gemini untuk genre/mood yang lebih kompleks, dengan parser lokal sebagai fallback.
-- Tambahkan paginasi atau “muat lebih banyak” pada hasil pencarian.
-- Audit aksesibilitas dan performa dengan Lighthouse.
-- Tambahkan dukungan bahasa Inggris atau pencampuran bahasa Indonesia–Inggris.
-
 ## Teknologi
 
 - **Backend:** Python, Flask 3
@@ -404,5 +382,3 @@ Yang perlu terlihat:
 - **Sumber data:** iTunes Search API, LRCLIB, YouTube
 
 ---
-
-Proyek ini dibuat untuk pembelajaran. Hormati ketentuan layanan iTunes, LRCLIB, YouTube, dan Gemini saat menggunakan atau mengembangkan aplikasi ini.
