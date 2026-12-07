@@ -67,8 +67,8 @@
       </div>
     {% elif youtube and youtube.status == 'missing_api_key' %}
       <p class="player-note">
-        Pemutar YouTube langsung di halaman ini membutuhkan environment variable <code>YOUTUBE_API_KEY</code>.
-        Untuk sementara, kamu tetap bisa memutar lagu penuh langsung di YouTube.
+        Pencarian video YouTube otomatis sedang tidak tersedia. Kamu tetap bisa memutar lagu
+        penuh langsung di YouTube, atau atur <code>YOUTUBE_API_KEY</code> agar pemutar di halaman ini aktif.
       </p>
       <a class="primary-button inline-button player-fallback-btn" href="{{ youtube.search_url }}" target="_blank" rel="noopener noreferrer">Putar di YouTube <span aria-hidden="true">↗</span></a>
     {% elif youtube %}

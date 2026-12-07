@@ -17,7 +17,7 @@
     <span class="prompt-note-icon" aria-hidden="true">✧</span>
     <div>
       <strong>Kami menangkap ceritamu</strong>
-      <p>Kata kunci: {{ prompt_info.keywords }}{% if selected_mood or prompt_info.mood %} · Mood: {{ selected_mood or prompt_info.mood }}{% endif %}</p>
+      <p>Kata kunci: {{ prompt_info.keywords }}{% if prompt_info.activity %} · Aktivitas: {{ prompt_info.activity|capitalize }}{% endif %}{% if prompt_info.energy %} · Energi: {{ prompt_info.energy }}{% endif %}{% if selected_mood or prompt_info.mood %} · Mood: {{ selected_mood or prompt_info.mood }}{% endif %}</p>
     </div>
   </div>
 {% endif %}

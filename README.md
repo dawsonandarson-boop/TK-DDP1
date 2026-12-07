@@ -178,6 +178,17 @@ Buka `http://127.0.0.1:5000` di browser. Jika PowerShell memblokir aktivasi virt
 
 Server dihentikan dari terminal dengan `Ctrl+C`. Halaman saat ini baru kerangka; service berisi `TODO` atau `NotImplementedError`, sehingga fitur belum menghasilkan pencarian atau rekomendasi sungguhan.
 
+## Pemutar lagu penuh (YouTube) dan pencarian prompt
+
+Halaman detail lagu menyediakan pemutar YouTube embed untuk memutar lagu penuh:
+
+- Lagu katalog memakai `youtube_id` yang tersimpan di `data/songs.json`.
+- Lagu hasil pencarian iTunes dicarikan video YouTube secara otomatis saat halaman detail dibuka.
+- Jika `YOUTUBE_API_KEY` diatur sebagai environment variable, pencarian memakai YouTube Data API resmi.
+- Tanpa API key, Moodify memakai pencarian publik YouTube sebagai cadangan dan tetap menampilkan tautan manual bila video tidak ditemukan.
+
+Pencarian lewat prompt tidak wajib memakai Gemini. Moodify membaca mood, aktivitas, dan energi dari kata kunci Indonesia, lalu menggabungkan beberapa query iTunes dan memberi peringkat pada hasilnya. `GEMINI_API_KEY` hanya dipakai sebagai penyempurna bila tersedia.
+
 ## Tampilan frontend rasa.
 
 Tampilan frontend pada `templates/` dan `static/css/style.css` mengikuti rancangan pada rekaman layar: halaman awal meminta pengguna menceritakan perasaannya, menyediakan pilihan mood cepat, lalu menampilkan hasil pencarian lagu. Form beranda mengirim data ke route Flask `main.search` dengan `search_type=prompt`, sehingga tetap memakai `moodify/services/search_service.py` dan pencarian iTunes yang sudah ada.

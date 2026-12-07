@@ -7,7 +7,8 @@
     "energy": 4,
     "activity": "perjalanan",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Hati-Hati%20di%20Jalan%20Tulus"
+    "listen_url": "https://open.spotify.com/search/Hati-Hati%20di%20Jalan%20Tulus",
+    "youtube_id": "9II3OGZETo4"
   },
   {
     "id": 2,
@@ -17,7 +18,8 @@
     "energy": 7,
     "activity": "perjalanan",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Evaluasi%20Hindia"
+    "listen_url": "https://open.spotify.com/search/Evaluasi%20Hindia",
+    "youtube_id": "cWrSjCZ5AeE"
   },
   {
     "id": 3,
@@ -27,7 +29,8 @@
     "energy": 2,
     "activity": "belajar",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Lofi%20Rain%20Study"
+    "listen_url": "https://open.spotify.com/search/Lofi%20Rain%20Study",
+    "youtube_id": "vVD7G7mHa28"
   },
   {
     "id": 4,
@@ -37,7 +40,8 @@
     "energy": 8,
     "activity": "olahraga",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Laskar%20Pelangi%20Nidji"
+    "listen_url": "https://open.spotify.com/search/Laskar%20Pelangi%20Nidji",
+    "youtube_id": "fO1iJqBdXrc"
   },
   {
     "id": 5,
@@ -47,7 +51,8 @@
     "energy": 3,
     "activity": "santai",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Bertaut%20Nadin%20Amizah"
+    "listen_url": "https://open.spotify.com/search/Bertaut%20Nadin%20Amizah",
+    "youtube_id": "HyhLsy6b0XI"
   },
   {
     "id": 6,
@@ -57,7 +62,8 @@
     "energy": 6,
     "activity": "santai",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Dan%20Sheila%20On%207"
+    "listen_url": "https://open.spotify.com/search/Dan%20Sheila%20On%207",
+    "youtube_id": "dGcGbF4ex5o"
   },
   {
     "id": 7,
@@ -67,7 +73,8 @@
     "energy": 4,
     "activity": "tidur",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Komang%20Raim%20Laode"
+    "listen_url": "https://open.spotify.com/search/Komang%20Raim%20Laode",
+    "youtube_id": "vl_3mZx88zw"
   },
   {
     "id": 8,
@@ -77,7 +84,8 @@
     "energy": 4,
     "activity": "belajar",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Membasuh%20Hindia"
+    "listen_url": "https://open.spotify.com/search/Membasuh%20Hindia",
+    "youtube_id": "emddwjzuNW4"
   },
   {
     "id": 9,
@@ -87,7 +95,8 @@
     "energy": 9,
     "activity": "olahraga",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Berlari%20Tanpa%20Kaki"
+    "listen_url": "https://open.spotify.com/search/Berlari%20Tanpa%20Kaki",
+    "youtube_id": "d76fCeDZ8Vw"
   },
   {
     "id": 10,
@@ -97,6 +106,7 @@
     "energy": 3,
     "activity": "tidur",
     "preview_url": null,
-    "listen_url": "https://open.spotify.com/search/Sisa%20Rasa%20Mahalini"
+    "listen_url": "https://open.spotify.com/search/Sisa%20Rasa%20Mahalini",
+    "youtube_id": "Wh66ThpxvI4"
   }
 ]

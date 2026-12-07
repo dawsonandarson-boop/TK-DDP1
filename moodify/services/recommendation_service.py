@@ -35,10 +35,12 @@ ACTIVITY_KEYWORDS: Dict[str, List[str]] = {
     "olahraga": [
         "olahraga", "lari", "jogging", "gym", "workout", "sepeda",
         "futsal", "basket", "angkat beban", "keringat", "latihan",
+        "ngegym", "senam",
     ],
     "perjalanan": [
         "jalan", "perjalanan", "kereta", "krl", "stasiun", "bus", "mobil",
         "motor", "macet", "pulang", "berangkat", "traveling", "liburan",
+        "nyetir", "mengemudi", "kemudi", "jalan-jalan",
     ],
     "tidur": [
         "tidur", "ngantuk", "rebahan", "malam", "kasur", "begadang",

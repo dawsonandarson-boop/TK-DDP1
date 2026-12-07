@@ -49,22 +49,27 @@
   const moodInput = document.getElementById("selected-mood");
   const moodChips = document.querySelectorAll(".mood-chip");
 
-  // Samakan dengan urutan _guess_mood() di search_service.py
+  // Samakan dengan MOOD_KEYWORDS dan urutan deteksi di recommendation_service.py
   const moodKeywords = {
-    senang: ["senang", "bahagia", "happy", "ceria"],
-    sedih: ["sedih", "galau", "patah hati", "kecewa", "rindu", "kangen"],
-    tenang: ["tenang", "santai", "relaks", "tidur", "belajar", "lelah", "capek"],
-    semangat: ["semangat", "energi", "olahraga", "fokus", "kerja"],
+    sedih: ["sedih", "galau", "patah hati", "kecewa", "menangis", "nangis", "rindu", "kangen", "kehilangan", "putus", "sepi", "murung", "hampa"],
+    senang: ["senang", "bahagia", "gembira", "ceria", "seru", "tertawa", "asyik", "menang", "lulus", "berhasil", "suka", "rayakan"],
+    semangat: ["semangat", "termotivasi", "bangkit", "gas", "optimis", "percaya diri", "juara", "berjuang", "energi", "gebu", "heboh", "antusias"],
+    tenang: ["tenang", "damai", "santai", "lelah", "capek", "istirahat", "nyaman", "rileks", "adem", "hujan", "senja", "ngantuk"],
+    fokus: ["fokus", "konsentrasi", "serius", "ujian", "tugas", "deadline", "skripsi", "coding", "ngoding", "baca", "mikir", "belajar"],
   };
 
   function detectMoodPreview(text) {
     const lower = text.toLowerCase();
+    let best = "netral";
+    let bestScore = 0;
     for (const [mood, words] of Object.entries(moodKeywords)) {
-      if (words.some((word) => lower.includes(word))) {
-        return mood;
+      const score = words.reduce((total, word) => total + (lower.includes(word) ? 1 : 0), 0);
+      if (score > bestScore) {
+        best = mood;
+        bestScore = score;
       }
     }
-    return "netral";
+    return best;
   }
 
   function applyMoodPreview(text) {

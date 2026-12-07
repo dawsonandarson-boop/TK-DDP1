@@ -6,6 +6,12 @@ import time
 import requests
 
 from moodify.services.gemini_client import get_gemini_client, get_gemini_model
+from moodify.services.recommendation_service import (
+    ACTIVITY_KEYWORDS,
+    MOOD_KEYWORDS,
+    _estimate_energy,
+    _tokenize,
+)
 
 """
 nah ini emang agak banyak tapi konsepnya masih bisa aku pahami. Url yang kita masukkan ke variabel itu digunakan sebagi api untuk menagmbil data
@@ -55,31 +61,202 @@ def _artwork_url(item):
     )
 
 
+SEARCH_STOPWORDS = {
+    "lagu", "musik", "music", "song", "yang", "dan", "atau", "untuk", "buat",
+    "aku", "saya", "kamu", "dia", "lagi", "sedang", "ingin", "mau", "pengen",
+    "butuh", "cari", "carikan", "dong", "deh", "ya", "nih", "sih", "di", "ke",
+    "dari", "dengan", "tentang", "suasana", "perasaan", "hati", "rasa", "juga",
+    "biar", "supaya", "bisa", "tolong", "sesuatu", "apa", "aja", "saja", "ini",
+    "itu", "ada", "gak", "nggak", "tidak", "banget", "sekali", "paling",
+    "merasa", "perasaanmu", "perasaanku", "saat", "waktu", "pagi", "siang",
+    "sore", "malam", "hari", "sekarang", "nanti", "putar", "mainkan",
+    "dengarkan", "dengerin", "play", "nyalakan", "cariin", "karena", "karna",
+    "gara", "gara-gara", "cocok",
+}
+
+MOOD_LABEL_WORDS = {
+    "sedih", "senang", "bahagia", "semangat", "tenang", "fokus", "galau",
+    "santai", "lelah", "capek", "happy", "sad", "calm", "relax", "relaxed",
+    "stres", "stress", "cemas", "kecewa", "patah", "hati", "kangen", "rindu",
+    "mantan", "seseorang", "putus", "cinta", "ceria", "gembira", "menangis",
+    "nangis", "kehilangan", "sepi", "murung", "hampa", "seru", "tertawa",
+    "asyik", "damai", "adem", "nyaman", "rileks", "menenangkan",
+    "menyejukkan", "antusias", "optimis", "bangkit",
+}
+
+ACTIVITY_LABEL_WORDS = {
+    "belajar", "olahraga", "perjalanan", "santai", "tidur", "kerja",
+    "kuliah", "sekolah", "nugas", "gym", "lari", "jogging", "workout",
+    "ngegym", "nyetir", "mengemudi", "kemudi", "kantor", "senam",
+    "jalan-jalan", "jalan",
+}
+
+# Query iTunes yang terbukti memberi lagu Indonesia relevan untuk tiap mood.
+MOOD_QUERY_TERMS = {
+    "sedih": ["sad acoustic indonesia", "galau indonesia"],
+    "senang": ["lagu bahagia indonesia", "indie pop indonesia"],
+    "semangat": ["rock indonesia", "pop rock indonesia"],
+    "tenang": ["chill acoustic indonesia", "lagu tenang indonesia"],
+    "fokus": ["lofi study", "lofi indonesia"],
+    "netral": ["indie pop indonesia", "acoustic indonesia"],
+}
+
+# Query untuk aktivitas tertentu, dipakai lebih dulu bila prompt tidak punya kata konkret.
+ACTIVITY_QUERY_TERMS = {
+    "belajar": ["lofi study", "instrumental study"],
+    "olahraga": ["rock indonesia", "pop rock indonesia"],
+    "perjalanan": ["chill indonesia", "lagu jalan-jalan"],
+    "tidur": ["musik tidur", "lagu relaksasi"],
+    "santai": ["lagu santai indonesia", "chill indonesia"],
+}
+
+# Aktivitas tanpa mood eksplisit tetap punya nuansa yang masuk akal.
+ACTIVITY_DEFAULT_MOOD = {
+    "belajar": "fokus",
+    "olahraga": "semangat",
+    "perjalanan": "tenang",
+    "tidur": "tenang",
+    "santai": "tenang",
+}
+
+MOOD_GENRE_HINTS = {
+    "sedih": ("pop", "folk", "singer", "acoustic", "alternative"),
+    "senang": ("pop", "dance", "asia", "soundtrack"),
+    "semangat": ("rock", "hip-hop", "electronic", "alternative"),
+    "tenang": ("acoustic", "folk", "ambient", "new age", "instrumental", "indie"),
+    "fokus": ("electronic", "hip-hop", "ambient", "instrumental", "new age", "dance"),
+    "netral": ("pop", "indie", "alternative", "folk"),
+}
+
+MOOD_SEED_ARTISTS = {
+    "sedih": (
+        "tulus", "nadin amizah", "mahalini", "feby putri", "kunto aji",
+        "pendarra", "hindia", "yura yunita", "sal priadi", "pamungkas",
+    ),
+    "senang": (
+        "sheila on 7", "jaz", "raisa", "rizky febrian", "tiara andini",
+        "gac", "ran", "maliq", "j-rocks", "nidji",
+    ),
+    "semangat": (
+        "nidji", "dewa 19", "j-rocks", ".feast", "padi", "barasuara",
+        "theovertunes", "endank soekamti", "sheila on 7",
+    ),
+    "tenang": (
+        "nadin amizah", "hindia", "payung teduh", "kunto aji",
+        "ardhito pramono", "yura yunita", "pamungkas", "fourtwnty",
+    ),
+    "fokus": (),
+    "netral": ("hindia", "pamungkas", "yura yunita", "sheila on 7", "tulus"),
+}
+
+MOOD_SIGNAL_WORDS = {
+    "sedih": ("sedih", "galau", "patah hati", "rindu", "sad", "lonely", "hurt", "pilu"),
+    "senang": ("bahagia", "senang", "happy", "ceria", "joy", "smile", "sunshine"),
+    "semangat": ("semangat", "energi", "juara", "bangkit", "fire", "fight", "power"),
+    "tenang": ("tenang", "santai", "chill", "calm", "relax", "sleep", "rain", "acoustic", "lullaby"),
+    "fokus": ("lofi", "lo-fi", "study", "focus", "instrumental", "ambient", "concentration"),
+    "netral": (),
+}
+
+PENALIZED_PHRASES = (
+    "karaoke", "tribute", "in the style of", "made famous", "cover version",
+    "sped up", "slowed", "nightcore", "8d audio",
+)
+
+# Judul yang jelas bertolak belakang dengan mood yang dicari.
+TITLE_CONFLICT_WORDS = {
+    "sedih": ("bahagia", "ceria", "senang", "happy"),
+    "senang": ("sedih", "pilu", "runtuh", "galau", "hampa", "kecewa", "perih", "hancur"),
+    "semangat": ("sedih", "pilu", "runtuh", "galau", "hampa", "kecewa", "perih", "hancur"),
+    "tenang": ("sedih", "pilu", "runtuh", "galau", "hampa", "kecewa", "perih", "hancur", "sial"),
+    "fokus": ("sedih", "pilu", "runtuh", "galau", "hampa", "kecewa", "perih", "hancur"),
+}
+
+
+def _guess_mood(text):
+    """Pilih mood dengan skor kecocokan kata kunci terbanyak."""
+    normalized = _tokenize(text)
+    scores = {}
+    for mood, words in MOOD_KEYWORDS.items():
+        scores[mood] = sum(1 for word in words if word in normalized)
+    best = max(scores, key=scores.get)
+    return best if scores[best] > 0 else "netral"
+
+
+def _guess_activity(text):
+    """Tebak aktivitas hanya jika ada kata kunci yang benar-benar muncul."""
+    normalized = _tokenize(text)
+    scores = {}
+    for activity, words in ACTIVITY_KEYWORDS.items():
+        scores[activity] = sum(1 for word in words if word in normalized)
+    best = max(scores, key=scores.get)
+    return best if scores[best] > 0 else ""
+
+
+def _energy_label(value):
+    if value <= 4:
+        return "rendah"
+    if value >= 7:
+        return "tinggi"
+    return "sedang"
+
+
+def _prompt_tokens(normalized_text):
+    """Ambil kata konkret dari cerita, buang kata umum dan label mood."""
+    tokens = []
+    seen = set()
+    for word in normalized_text.split():
+        if len(word) < 3 or word in seen:
+            continue
+        if word in SEARCH_STOPWORDS:
+            continue
+        if word in MOOD_LABEL_WORDS or word in ACTIVITY_LABEL_WORDS:
+            continue
+        if word.isdigit():
+            continue
+        seen.add(word)
+        tokens.append(word)
+    return tokens[:4]
+
+
+def _build_local_prompt_info(prompt):
+    normalized = _tokenize(prompt)
+    mood = _guess_mood(normalized)
+    activity = _guess_activity(normalized)
+    if mood == "netral" and activity:
+        mood = ACTIVITY_DEFAULT_MOOD.get(activity, "netral")
+    energy_value = _estimate_energy(
+        normalized,
+        mood if mood != "netral" else "tenang",
+        activity or "santai",
+    )
+    tokens = _prompt_tokens(normalized)
+    if tokens:
+        primary_query = " ".join(tokens)
+    elif activity:
+        primary_query = ACTIVITY_QUERY_TERMS.get(activity, [""])[0] or MOOD_QUERY_TERMS[mood][0]
+    else:
+        primary_query = MOOD_QUERY_TERMS.get(mood, MOOD_QUERY_TERMS["netral"])[0]
+    return {
+        "keywords": primary_query,
+        "mood": mood,
+        "energy": _energy_label(energy_value),
+        "activity": activity,
+        "tokens": tokens,
+        "gemini_keywords": "",
+        "used_gemini": False,
+    }
+
+
 def _prompt_to_keywords(prompt):
-    """Fallback lokal sederhana jika Gemini belum dikonfigurasi."""
-    normalized = prompt.casefold()
-    # Kalimat panjang tentang stres biasanya lebih cocok dicari sebagai musik santai.
-    if any(word in normalized for word in ("stress", "stres", "tenang", "santai", "relaks", "cemas")):
-        return "relaxing"
-    if any(word in normalized for word in ("semangat", "memotivasi", "motivasi", "olahraga")):
-        return "motivational"
-    if any(word in normalized for word in ("belajar", "kuliah", "fokus", "kerja")):
-        return "study music"
-    ignored = {"lagu", "yang", "buat", "untuk", "aku", "saya", "ingin", "dong", "dengan", "suasana", "hati", "tentang"}
-    words = [word.strip(".,!?;:") for word in prompt.split()]
-    keywords = [word for word in words if word and word.casefold() not in ignored]
-    return " ".join(keywords) or prompt
+    """Kompatibilitas: fallback lokal untuk kata pencarian prompt."""
+    return _build_local_prompt_info(prompt)["keywords"]
 
 
 def understand_prompt(prompt):
     """Pakai Gemini bila dikonfigurasi; selain itu gunakan fallback lokal."""
     clean_prompt = (prompt or "").strip()
-    fallback = {
-        "keywords": _prompt_to_keywords(clean_prompt),
-        "mood": _guess_mood(clean_prompt),
-        "energy": "sedang",
-        "used_gemini": False,
-    }
+    fallback = _build_local_prompt_info(clean_prompt)
     if not clean_prompt:
         return fallback
 
@@ -98,8 +275,8 @@ def understand_prompt(prompt):
             contents=(
                 "Ubah prompt pengguna menjadi kata pencarian singkat untuk katalog musik. "
                 "Jangan menyebut judul atau artis yang tidak diminta. Pilih mood dari "
-                "senang, sedih, tenang, semangat, atau netral; energy dari rendah, sedang, "
-                "atau tinggi. Prompt: " + clean_prompt
+                "senang, sedih, tenang, semangat, fokus, atau netral; energy dari rendah, "
+                "sedang, atau tinggi. Prompt: " + clean_prompt
             ),
             config={
                 "response_mime_type": "application/json",
@@ -107,7 +284,7 @@ def understand_prompt(prompt):
                     "type": "OBJECT",
                     "properties": {
                         "keywords": {"type": "STRING"},
-                        "mood": {"type": "STRING", "enum": ["senang", "sedih", "tenang", "semangat", "netral"]},
+                        "mood": {"type": "STRING", "enum": ["senang", "sedih", "tenang", "semangat", "fokus", "netral"]},
                         "energy": {"type": "STRING", "enum": ["rendah", "sedang", "tinggi"]},
                     },
                     "required": ["keywords", "mood", "energy"],
@@ -120,10 +297,16 @@ def understand_prompt(prompt):
         keywords = parsed.get("keywords", "").strip()
         if not keywords:
             return fallback
+        mood = parsed.get("mood", "netral")
+        if mood not in MOOD_QUERY_TERMS:
+            mood = fallback["mood"]
         result = {
             "keywords": keywords[:100],
-            "mood": parsed.get("mood", "netral"),
+            "mood": mood,
             "energy": parsed.get("energy", "sedang"),
+            "activity": fallback["activity"],
+            "tokens": fallback["tokens"],
+            "gemini_keywords": keywords[:100],
             "used_gemini": True,
         }
         _set_cached(_PROMPT_CACHE, prompt_key, dict(result))
@@ -133,23 +316,139 @@ def understand_prompt(prompt):
         return fallback
 
 
-def _guess_mood(text):
-    text = text.casefold()
-    words_by_mood = {
-        "senang": ["senang", "bahagia", "happy", "ceria"],
-        "sedih": ["sedih", "galau", "patah hati", "kecewa", "rindu", "kangen"],
-        "tenang": ["tenang", "santai", "relaks", "tidur", "belajar", "lelah", "capek"],
-        "semangat": ["semangat", "energi", "olahraga", "fokus", "kerja"],
+def _build_search_queries(prompt_info, mood):
+    """Susun maksimal tiga query iTunes: kata spesifik, aktivitas, lalu mood."""
+    queries = []
+    gemini_keywords = (prompt_info.get("gemini_keywords") or "").strip()
+    if gemini_keywords:
+        queries.append(gemini_keywords)
+    tokens = prompt_info.get("tokens") or []
+    if tokens:
+        token_query = " ".join(tokens[:4])
+        if token_query not in queries:
+            queries.append(token_query)
+    activity = prompt_info.get("activity") or ""
+    for term in ACTIVITY_QUERY_TERMS.get(activity, []):
+        if term not in queries:
+            queries.append(term)
+        if len(queries) >= 3:
+            break
+    for term in MOOD_QUERY_TERMS.get(mood, MOOD_QUERY_TERMS["netral"]):
+        if term not in queries:
+            queries.append(term)
+        if len(queries) >= 3:
+            break
+    return queries[:3]
+
+
+def _fetch_itunes(term, limit=15):
+    """Ambil hasil iTunes; None berarti request gagal."""
+    params = {
+        "term": term,
+        "media": "music",
+        "entity": "song",
+        "country": "id",
+        "limit": limit,
     }
-    for mood, words in words_by_mood.items():
-        if any(word in text for word in words):
-            return mood
-    return "netral"
+    try:
+        response = _SESSION.get(ITUNES_SEARCH_URL, params=params, timeout=6)
+        response.raise_for_status()
+        return response.json().get("results", [])
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def _normalize_item(item):
+    return {
+        "id": item.get("trackId"),
+        "title": item.get("trackName", "Judul tidak tersedia"),
+        "artist": item.get("artistName", "Artis tidak tersedia"),
+        "album": item.get("collectionName", "Album tidak tersedia"),
+        "genre": item.get("primaryGenreName") or "",
+        "cover_url": _artwork_url(item),
+        "preview_url": item.get("previewUrl"),
+        "listen_url": item.get("trackViewUrl"),
+        "source": "iTunes",
+    }
+
+
+def _score_song(song, prompt_info, mood, source_rank):
+    title = (song.get("title") or "").casefold()
+    artist = (song.get("artist") or "").casefold()
+    genre = (song.get("genre") or "").casefold()
+    haystack = f"{title} {artist} {(song.get('album') or '').casefold()} {genre}"
+
+    score = 0.0
+    for token in prompt_info.get("tokens") or []:
+        if token in title:
+            score += 8
+        elif token in artist:
+            score += 6
+        elif token in haystack:
+            score += 3
+
+    if mood and mood != "netral":
+        if mood in haystack:
+            score += 2
+        if any(word in haystack for word in MOOD_SIGNAL_WORDS.get(mood, ())):
+            score += 2
+        if any(hint in genre for hint in MOOD_GENRE_HINTS.get(mood, ())):
+            score += 2
+        if any(seed in artist for seed in MOOD_SEED_ARTISTS.get(mood, ())):
+            score += 3
+    elif any(seed in artist for seed in MOOD_SEED_ARTISTS["netral"]):
+        score += 1
+
+    activity = prompt_info.get("activity")
+    if activity and activity in haystack:
+        score += 1
+
+    if any(phrase in haystack for phrase in PENALIZED_PHRASES):
+        score -= 8
+
+    if any(word in title for word in TITLE_CONFLICT_WORDS.get(mood, ())):
+        score -= 3
+
+    # Hasil urutan awal iTunes tetap sedikit diunggulkan.
+    score += max(0.0, 1.5 - source_rank * 0.06)
+    return score
+
+
+def _rank_prompt_songs(raw_items, prompt_info, mood, limit=15):
+    best = {}
+    for song, source_rank in raw_items:
+        key = (
+            (song.get("title") or "").casefold(),
+            (song.get("artist") or "").casefold(),
+        )
+        score = _score_song(song, prompt_info, mood, source_rank)
+        previous = best.get(key)
+        if previous is None or score > previous[0]:
+            best[key] = (score, song)
+
+    ranked = sorted(best.values(), key=lambda entry: entry[0], reverse=True)
+    selected = []
+    overflow = []
+    per_artist = {}
+    tokens = prompt_info.get("tokens") or []
+    for _, song in ranked:
+        artist_key = (song.get("artist") or "").casefold()
+        artist_cap = 6 if any(token in artist_key for token in tokens) else 2
+        if per_artist.get(artist_key, 0) >= artist_cap:
+            overflow.append(song)
+            continue
+        selected.append(song)
+        per_artist[artist_key] = per_artist.get(artist_key, 0) + 1
+        if len(selected) >= limit:
+            break
+    if len(selected) < limit:
+        selected.extend(overflow[: limit - len(selected)])
+    return selected[:limit]
 
 
 def search_songs(query, search_type="title_artist", selected_mood=""):
     """Cari lagu dan kembalikan (daftar_lagu, pesan_error, info_prompt)."""
-    query = query.strip()
+    query = (query or "").strip()
     if not query:
         return [], None, None
 
@@ -163,52 +462,36 @@ def search_songs(query, search_type="title_artist", selected_mood=""):
             dict(cached_prompt) if cached_prompt else None,
         )
 
-    prompt_info = understand_prompt(query) if search_type == "prompt" else None
-    search_term = prompt_info["keywords"] if prompt_info else query
-    if selected_mood:
-        mood_terms = {
-            "senang": "happy",
-            "sedih": "sad",
-            "tenang": "relaxing",
-            "semangat": "motivational",
-            "fokus": "focus study",
-        }
-        search_term = f"{mood_terms.get(selected_mood, selected_mood)} {search_term}".strip()
-    params = {
-        "term": search_term,
-        "media": "music",
-        "entity": "song",
-        "country": "id",
-        "limit": 15,
-    }
+    if search_type == "prompt":
+        prompt_info = understand_prompt(query)
+        mood = selected_mood or prompt_info.get("mood") or "netral"
+        prompt_info["mood"] = mood
+        queries = _build_search_queries(prompt_info, mood)
+        prompt_info["queries"] = queries
+        prompt_info["keywords"] = queries[0] if queries else prompt_info.get("keywords", "")
 
-    try:
-        response = _SESSION.get(
-            ITUNES_SEARCH_URL, params=params, timeout=6
-        )
-        response.raise_for_status()
-        payload = response.json()
-    except requests.RequestException:
-        return [], "Layanan pencarian iTunes sedang tidak dapat dihubungi. Coba lagi nanti.", prompt_info
-    except ValueError:
-        return [], "Respons dari layanan pencarian tidak dapat dibaca. Coba lagi nanti.", prompt_info
+        raw_items = []
+        for term in queries:
+            items = _fetch_itunes(term, limit=25)
+            if items is None:
+                continue
+            for source_rank, item in enumerate(items):
+                raw_items.append((_normalize_item(item), source_rank))
 
-    songs = []
-    for item in payload.get("results", []):
-        # Field opsional dapat tidak tersedia untuk sebagian lagu.
-        songs.append({
-            "id": item.get("trackId"),
-            "title": item.get("trackName", "Judul tidak tersedia"),
-            "artist": item.get("artistName", "Artis tidak tersedia"),
-            "album": item.get("collectionName", "Album tidak tersedia"),
-            "cover_url": _artwork_url(item),
-            "preview_url": item.get("previewUrl"),
-            "listen_url": item.get("trackViewUrl"),
-            "source": "iTunes",
-        })
+        if not raw_items:
+            return [], "Layanan pencarian iTunes sedang tidak dapat dihubungi. Coba lagi nanti.", prompt_info
+        songs = _rank_prompt_songs(raw_items, prompt_info, mood)
+    else:
+        search_term = query
+        if selected_mood:
+            mood_terms = MOOD_QUERY_TERMS.get(selected_mood) or [selected_mood]
+            search_term = f"{mood_terms[0]} {search_term}".strip()
+        items = _fetch_itunes(search_term, limit=15)
+        if items is None:
+            return [], "Layanan pencarian iTunes sedang tidak dapat dihubungi. Coba lagi nanti.", None
+        songs = [_normalize_item(item) for item in items]
+        prompt_info = None
 
-    for song in songs:
-        song["prompt_info"] = prompt_info
     _set_cached(
         _SEARCH_CACHE,
         cache_key,
