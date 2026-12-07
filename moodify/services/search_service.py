@@ -71,7 +71,10 @@ SEARCH_STOPWORDS = {
     "merasa", "perasaanmu", "perasaanku", "saat", "waktu", "pagi", "siang",
     "sore", "malam", "hari", "sekarang", "nanti", "putar", "mainkan",
     "dengarkan", "dengerin", "play", "nyalakan", "cariin", "karena", "karna",
-    "gara", "gara-gara", "cocok",
+    "gara", "gara-gara", "cocok", "berikan", "beri", "sebuah", "membuat",
+    "setelah", "supaya", "agar", "percaya", "kalo", "kalau", "bahwa", "masa",
+    "depan", "kesempatan", "nyata", "bikin", "temani", "menemani", "nikmati",
+    "coba", "buatkan", "hal",
 }
 
 MOOD_LABEL_WORDS = {
@@ -89,6 +92,48 @@ ACTIVITY_LABEL_WORDS = {
     "kuliah", "sekolah", "nugas", "gym", "lari", "jogging", "workout",
     "ngegym", "nyetir", "mengemudi", "kemudi", "kantor", "senam",
     "jalan-jalan", "jalan",
+}
+
+# Genre yang sering disebut langsung oleh pengguna, termasuk salah ketik umum.
+GENRE_ALIASES = {
+    "rohani": "rohani",
+    "roahani": "rohani",
+    "rohany": "rohani",
+    "kristen": "rohani",
+    "gereja": "rohani",
+    "worship": "rohani",
+    "gospel": "rohani",
+    "kpop": "kpop",
+    "k-pop": "kpop",
+    "dangdut": "dangdut",
+    "jazz": "jazz",
+    "akustik": "akustik",
+    "acoustic": "akustik",
+    "rock": "rock",
+    "lofi": "lofi",
+    "lo-fi": "lofi",
+}
+
+GENRE_LABEL_WORDS = set(GENRE_ALIASES)
+
+GENRE_QUERY_TERMS = {
+    "rohani": ["lagu rohani indonesia", "christian worship indonesia", "lagu kristen indonesia"],
+    "kpop": ["kpop", "k-pop hits", "kpop songs"],
+    "dangdut": ["dangdut indonesia", "lagu dangdut", "dangdut koplo"],
+    "jazz": ["jazz indonesia", "jazz standards", "smooth jazz"],
+    "akustik": ["acoustic indonesia", "acoustic pop indonesia", "acoustic folk indonesia"],
+    "rock": ["rock indonesia", "pop rock indonesia", "indie rock indonesia"],
+    "lofi": ["lofi study", "lofi indonesia", "lofi chill"],
+}
+
+GENRE_SCORE_HINTS = {
+    "rohani": ("christian", "worship", "gospel", "praise"),
+    "kpop": ("k-pop", "kpop"),
+    "dangdut": ("dangdut",),
+    "jazz": ("jazz",),
+    "akustik": ("acoustic", "folk", "singer"),
+    "rock": ("rock",),
+    "lofi": ("hip-hop", "electronic", "instrumental", "ambient"),
 }
 
 # Query iTunes yang terbukti memberi lagu Indonesia relevan untuk tiap mood.
@@ -193,6 +238,15 @@ def _guess_activity(text):
     return best if scores[best] > 0 else ""
 
 
+def _guess_genre(text):
+    """Kenali genre yang disebut langsung, termasuk salah ketik seperti 'roahani'."""
+    for word in _tokenize(text).split():
+        genre = GENRE_ALIASES.get(word)
+        if genre:
+            return genre
+    return ""
+
+
 def _energy_label(value):
     if value <= 4:
         return "rendah"
@@ -212,6 +266,8 @@ def _prompt_tokens(normalized_text):
             continue
         if word in MOOD_LABEL_WORDS or word in ACTIVITY_LABEL_WORDS:
             continue
+        if word in GENRE_LABEL_WORDS:
+            continue
         if word.isdigit():
             continue
         seen.add(word)
@@ -223,6 +279,7 @@ def _build_local_prompt_info(prompt):
     normalized = _tokenize(prompt)
     mood = _guess_mood(normalized)
     activity = _guess_activity(normalized)
+    genre = _guess_genre(normalized)
     if mood == "netral" and activity:
         mood = ACTIVITY_DEFAULT_MOOD.get(activity, "netral")
     energy_value = _estimate_energy(
@@ -231,7 +288,9 @@ def _build_local_prompt_info(prompt):
         activity or "santai",
     )
     tokens = _prompt_tokens(normalized)
-    if tokens:
+    if genre:
+        primary_query = GENRE_QUERY_TERMS[genre][0]
+    elif tokens:
         primary_query = " ".join(tokens)
     elif activity:
         primary_query = ACTIVITY_QUERY_TERMS.get(activity, [""])[0] or MOOD_QUERY_TERMS[mood][0]
@@ -242,6 +301,7 @@ def _build_local_prompt_info(prompt):
         "mood": mood,
         "energy": _energy_label(energy_value),
         "activity": activity,
+        "genre": genre,
         "tokens": tokens,
         "gemini_keywords": "",
         "used_gemini": False,
@@ -305,6 +365,7 @@ def understand_prompt(prompt):
             "mood": mood,
             "energy": parsed.get("energy", "sedang"),
             "activity": fallback["activity"],
+            "genre": fallback["genre"],
             "tokens": fallback["tokens"],
             "gemini_keywords": keywords[:100],
             "used_gemini": True,
@@ -317,8 +378,23 @@ def understand_prompt(prompt):
 
 
 def _build_search_queries(prompt_info, mood):
-    """Susun maksimal tiga query iTunes: kata spesifik, aktivitas, lalu mood."""
+    """Susun maksimal tiga query iTunes: kata spesifik/genre, aktivitas, lalu mood."""
     queries = []
+    genre = prompt_info.get("genre") or ""
+    if genre:
+        for term in GENRE_QUERY_TERMS.get(genre, []):
+            if term not in queries:
+                queries.append(term)
+            if len(queries) >= 3:
+                break
+        if len(queries) < 3:
+            for term in MOOD_QUERY_TERMS.get(mood, []):
+                if term not in queries:
+                    queries.append(term)
+                if len(queries) >= 3:
+                    break
+        return queries[:3]
+
     gemini_keywords = (prompt_info.get("gemini_keywords") or "").strip()
     if gemini_keywords:
         queries.append(gemini_keywords)
@@ -394,14 +470,27 @@ def _score_song(song, prompt_info, mood, source_rank):
             score += 2
         if any(hint in genre for hint in MOOD_GENRE_HINTS.get(mood, ())):
             score += 2
-        if any(seed in artist for seed in MOOD_SEED_ARTISTS.get(mood, ())):
+        if not prompt_info.get("genre") and any(
+            seed in artist for seed in MOOD_SEED_ARTISTS.get(mood, ())
+        ):
             score += 3
-    elif any(seed in artist for seed in MOOD_SEED_ARTISTS["netral"]):
+    elif not prompt_info.get("genre") and any(
+        seed in artist for seed in MOOD_SEED_ARTISTS["netral"]
+    ):
         score += 1
 
     activity = prompt_info.get("activity")
     if activity and activity in haystack:
         score += 1
+
+    genre_request = prompt_info.get("genre") or ""
+    if genre_request:
+        if any(hint in genre for hint in GENRE_SCORE_HINTS.get(genre_request, ())):
+            score += 7
+        if genre_request == "rohani" and any(
+            word in haystack for word in ("yesus", "tuhan", "worship", "rohani", "praise")
+        ):
+            score += 2
 
     if any(phrase in haystack for phrase in PENALIZED_PHRASES):
         score -= 8
