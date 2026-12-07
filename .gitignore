@@ -5,8 +5,12 @@ venv/
 # Python cache and compiled files
 __pycache__/
 *.py[cod]
+.pytest_cache/
 
 # Local secrets
 .env
 .env.*
 !.env.example
+
+# OS files
+.DS_Store

@@ -1,6 +1,5 @@
 """Pencarian lagu lewat iTunes Search API dan normalisasi hasil Moodify."""
 import json
-import os
 import threading
 import time
 import requests

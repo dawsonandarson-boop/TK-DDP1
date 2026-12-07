@@ -1,166 +1,334 @@
-# Moodify — kerangka proyek Flask
+# Moodify — “rasa.”
 
-Moodify adalah rancangan aplikasi web rekomendasi dan pencarian lagu. Repository ini berisi **kerangka aplikasi**: struktur folder, route dasar, template halaman, serta tempat untuk menambahkan logika fitur. Bagian yang bertanda `TODO` belum selesai dan memang disiapkan untuk dikerjakan oleh tim.
+> Dengarkan perasaanmu. Temukan lagu yang tepat.
+
+Moodify adalah aplikasi web Flask untuk menemukan lagu berdasarkan perasaan, cerita, atau suasana hati. Antarmuka memakai nama **rasa.**, sedangkan **Moodify** adalah nama proyek/repository-nya.
+
+Aplikasi ini bukan sekadar kotak pencarian. Ada dua jalur yang sengaja dipisahkan:
+
+1. **Pencarian prompt** — pengguna menulis cerita bebas, lalu Moodify menerjemahkannya menjadi mood, aktivitas, energi, dan genre untuk mencari lagu lewat iTunes.
+2. **Rekomendasi katalog** — cerita pengguna dicocokkan dengan katalog lokal yang sudah dikurasi, lalu setiap lagu diberi skor dan alasan yang bisa dilihat pengguna.
+
+Pemisahan ini membuat hasil pencarian tetap luas dan selalu baru, sementara rekomendasi katalog tetap terkurasi dan transparan.
 
 ## Daftar isi
 
+- [Konsep aplikasi](#konsep-aplikasi)
+- [Fitur utama](#fitur-utama)
+- [Alur pengguna](#alur-pengguna)
+- [Cara kerja](#cara-kerja)
+- [Integrasi eksternal](#integrasi-eksternal)
 - [Struktur folder](#struktur-folder)
-- [Penjelasan folder dan file](#penjelasan-folder-dan-file)
-- [Cara kerja aplikasi](#cara-kerja-aplikasi)
-- [Pembagian tugas untuk 3 orang](#pembagian-tugas-untuk-3-orang)
-- [Konsep Moodify yang perlu dijaga](#konsep-moodify-yang-perlu-dijaga)
+- [Route aplikasi](#route-aplikasi)
+- [Data katalog](#data-katalog)
+- [Penyimpanan sesi](#penyimpanan-sesi)
+- [Konfigurasi](#konfigurasi)
 - [Menjalankan proyek](#menjalankan-proyek)
+- [Pemeriksaan cepat](#pemeriksaan-cepat)
+- [Batasan dan catatan](#batasan-dan-catatan)
+- [Ide pengembangan](#ide-pengembangan)
+- [Teknologi](#teknologi)
+
+## Konsep aplikasi
+
+### Satu pertanyaan, dua jawaban
+
+| Aspek | Pencarian prompt | Rekomendasi katalog |
+|---|---|---|
+| Input | Cerita bebas atau pilihan mood cepat | Cerita yang lebih panjang |
+| Sumber lagu | iTunes Search API (storefront Indonesia) | `data/songs.json` |
+| Cara memilih | Parsing mood/aktivitas/genre + skor relevansi | Aturan skor mood, aktivitas, dan energi |
+| Jumlah hasil | Maksimal 15 lagu | Seluruh katalog, diurutkan |
+| Yang ditampilkan | Preview 30 detik, tautan dengar, detail | Skor dan alasan kecocokan |
+| Butuh internet | Ya | Tidak, kecuali membuka detail |
+| Cocok untuk | Eksplorasi lagu baru | Rekomendasi terkurasi dan mudah dijelaskan |
+
+Hasil iTunes **tidak otomatis masuk katalog lokal**. Katalog diisi manual supaya kualitas dan data lagunya tetap terkontrol.
+
+### Prinsip yang dijaga
+
+- **Perasaan dulu, bukan judul.** Pengguna tidak perlu tahu nama lagu atau artisnya.
+- **Transparan.** Halaman rekomendasi menunjukkan mood, energi, aktivitas, skor, dan alasan pemilihan lagu.
+- **API opsional.** Aplikasi tetap berjalan tanpa Gemini atau YouTube API key.
+- **Tanpa akun.** Favorit dan riwayat disimpan di sesi browser, bukan database pengguna.
+- **Tetap ringan.** Hasil pencarian dan video di-cache agar tidak memanggil API berulang kali.
+
+## Fitur utama
+
+- **Pencarian lewat cerita/prompt**
+  - Mengenali mood: sedih, senang, semangat, tenang, fokus, dan netral.
+  - Mengenali aktivitas: belajar, olahraga, perjalanan, tidur, dan santai.
+  - Mengenali genre yang disebut langsung: rohani/kristen, kpop, dangdut, jazz, akustik, rock, dan lofi.
+  - Toleran terhadap salah ketik umum, misalnya `roahani` tetap dibaca sebagai `rohani`.
+  - Menggabungkan beberapa query iTunes, lalu memberi skor, membuang duplikat, dan membatasi lagu per artis.
+- **Pilihan mood cepat**
+  - Chip “Rindu”, “Patah hati”, “Bahagia”, “Lelah”, dan “Jatuh cinta”.
+  - Preview warna mood langsung berubah saat pengguna mengetik.
+- **Rekomendasi dari katalog lokal**
+  - Mood (bobot 50), aktivitas (bobot 30), dan energi (maksimal 20).
+  - Setiap lagu mendapat alasan seperti “Mood cocok (sedih)” atau “Tingkat energi pas (3/10)”.
+- **Katalog dan filter**
+  - Filter berdasarkan teks, mood, dan aktivitas.
+  - Saat filter aktif, Moodify juga menampilkan hasil iTunes sebagai pelengkap.
+- **Halaman detail lagu**
+  - Preview audio 30 detik dari iTunes jika tersedia.
+  - Pemutar lagu penuh lewat YouTube embed.
+  - Kutipan lirik singkat dari LRCLIB.
+  - Pesan kecil sesuai mood.
+  - Tombol favorit.
+- **Favorit dan riwayat**
+  - Favorit lagu katalog dan lagu iTunes disimpan terpisah.
+  - Riwayat menyimpan cerita, mood/energi/aktivitas yang terdeteksi, dan tiga lagu teratas.
+- **Tampilan**
+  - Tema terang/gelap dengan preferensi sistem dan tombol manual.
+  - Warna aksen berbeda untuk setiap mood.
+  - Layout responsif dan label aksesibilitas pada kontrol utama.
+
+## Alur pengguna
+
+1. Pengguna membuka beranda dan menulis cerita, misalnya:
+   > “Aku mau lagu buat nyetir malam.”
+2. Moodify membaca cerita tersebut, menentukan mood `tenang`, aktivitas `perjalanan`, dan energi `rendah`.
+3. Beberapa query iTunes dijalankan, hasilnya digabung dan diberi peringkat.
+4. Halaman hasil menampilkan catatan “Kata kunci / Genre / Aktivitas / Energi / Mood” beserta 15 lagu.
+5. Pengguna bisa:
+   - memutar preview 30 detik,
+   - membuka detail untuk memutar lagu penuh lewat YouTube,
+   - menyimpan lagu ke favorit,
+   - atau membuka halaman rekomendasi katalog untuk hasil yang lebih terkurasi.
+
+## Cara kerja
+
+### Arsitektur
+
+```text
+Browser
+   │  form / link
+   ▼
+Flask route  (moodify/routes/main.py)
+   │
+   ├── search_service ──────────► iTunes Search API
+   ├── recommendation_service ──► catalog_repository ──► data/songs.json
+   ├── youtube_service ─────────► YouTube Data API / pencarian publik YouTube
+   ├── lyrics_service ──────────► LRCLIB
+   ├── motivation_service ──────► Gemini (opsional)
+   └── session_repository ──────► cookie sesi Flask
+   │
+   ▼
+Template + CSS  (templates/, static/css/style.css)
+```
+
+Route hanya mengatur alur request. Logika pencarian, rekomendasi, lirik, YouTube, dan pesan berada di folder `moodify/services/`. Akses data katalog dan sesi berada di `moodify/repositories/`.
+
+### 1. Pencarian prompt
+
+Alurnya ada di `moodify/services/search_service.py`:
+
+```text
+Prompt
+  ↓ normalisasi huruf kecil + buang tanda baca
+  ↓ deteksi mood, aktivitas, genre, energi
+  ↓ ambil kata konkret (buang kata umum)
+  ↓ susun maksimal 3 query iTunes
+  ↓ ambil maksimal 25 hasil per query
+  ↓ normalisasi data iTunes
+  ↓ skor + deduplikasi + batas per artis
+  ↓ 15 lagu terbaik
+```
+
+Urutan prioritas query:
+
+1. Genre, jika pengguna menyebutkannya.
+2. Kata konkret dari cerita, misalnya nama artis atau kata khusus.
+3. Aktivitas, misalnya `lofi study` untuk belajar atau `rock indonesia` untuk olahraga.
+4. Mood, misalnya `sad acoustic indonesia` atau `galau indonesia`.
+
+Skor relevansi memakai aturan sederhana, bukan model machine learning:
+
+| Sinyal | Pengaruh |
+|---|---|
+| Kata kunci ada di judul | +8 |
+| Kata kunci ada di nama artis | +6 |
+| Kata kunci ada di album/genre | +3 |
+| Genre yang diminta cocok | +7 |
+| Judul mengandung sinyal mood | +2 |
+| Artis termasuk rekomendasi mood | +3, hanya jika tidak ada genre eksplisit |
+| Aktivitas disebut di metadata | +1 |
+| Terindikasi karaoke/cover/remix | −8 |
+| Judul bertolak belakang dengan mood | −3 |
+| Urutan awal iTunes | bonus kecil |
+
+Setelah diberi skor, lagu dideduplikasi berdasarkan judul + artis. Umumnya satu artis dibatasi dua lagu, kecuali pengguna memang menyebut artis tersebut (maksimal enam lagu). Jika hasil unik belum mencapai 15, sisa slot diisi dari lagu yang sebelumnya ditahan.
+
+Hasil pencarian di-cache selama **10 menit** dengan batas 128 entri per cache.
+
+#### Peran Gemini
+
+`GEMINI_API_KEY` bersifat opsional. Jika tersedia, Gemini dapat membantu mengubah prompt menjadi `keywords`, `mood`, dan `energy`. Jika tidak tersedia atau gagal, Moodify memakai parser lokal yang deterministik. Parser lokal tetap menjadi dasar untuk mengenali aktivitas, genre, dan kata kunci.
+
+### 2. Rekomendasi katalog
+
+Alurnya ada di `moodify/services/recommendation_service.py`:
+
+- Mood dan aktivitas dideteksi dari kamus kata kunci.
+- Energi diperkirakan dari mood, aktivitas, dan kata intensitas seperti “banget”, “lelah”, atau “ngantuk”.
+- Setiap lagu katalog diberi skor:
+
+| Komponen | Bobot |
+|---|---|
+| Mood sama | 50 |
+| Aktivitas sama | 30 |
+| Energi | Maksimal 20, turun 2 poin untuk setiap selisih 1 level |
+
+- Alasan skor disimpan bersama lagu dan ditampilkan di halaman rekomendasi.
+- Riwayat hanya disimpan saat form dikirim (POST), agar refresh tidak membuat entri ganda.
+
+### 3. Detail lagu dan pemutar penuh
+
+`moodify/services/youtube_service.py` mencari video dengan urutan:
+
+1. `youtube_id` yang tersimpan di katalog, jika ada.
+2. YouTube Data API, jika `YOUTUBE_API_KEY` tersedia.
+3. Pencarian publik YouTube sebagai cadangan tanpa API key.
+4. Tautan pencarian manual di YouTube, jika video tidak ditemukan.
+
+Pemutar memakai `youtube-nocookie.com/embed/<id>?rel=0`. Kandidat video diberi skor agar kanal resmi, VEVO, label, atau kanal artis lebih dipilih; kanal lirik pihak ketiga dan cover diturunkan. Hasil pencarian video di-cache selama **24 jam**.
+
+Status yang mungkin muncul di halaman detail:
+
+- `ok` — video ditemukan dan pemutar ditampilkan.
+- `missing_api_key` — pencarian otomatis gagal dan API key belum diatur.
+- `unavailable` — layanan YouTube sedang tidak bisa dihubungi.
+- `not_found` — tidak ada video yang cocok.
+
+### 4. Lirik dan pesan kecil
+
+- **Lirik:** `lyrics_service.py` meminta lirik ke LRCLIB, lalu hanya menampilkan maksimal dua baris atau 160 karakter.
+- **Pesan:** `motivation_service.py` punya pesan bawaan untuk setiap mood. Jika Gemini aktif, pesan bisa dibuat secara personal dan di-cache selama satu jam. Jika gagal, pesan bawaan tetap dipakai.
+
+### 5. Tema dan warna mood
+
+- Tema disimpan di `localStorage` dengan kunci `rasa-theme`.
+- Tanpa pilihan manual, tema mengikuti `prefers-color-scheme`.
+- Mood halaman ditulis pada `body[data-mood]`, lalu CSS memilih palet warna yang sesuai.
+- Preview mood di beranda memakai kamus kata kunci yang disamakan dengan `MOOD_KEYWORDS` di backend.
+
+## Integrasi eksternal
+
+| Layanan | Dipakai untuk | Wajib? | Fallback |
+|---|---|---|---|
+| iTunes Search API | Mencari lagu, cover, preview 30 detik | Ya, untuk pencarian | Pesan error yang ramah |
+| LRCLIB | Kutipan lirik | Tidak | “Lirik belum tersedia” |
+| YouTube Data API | Mencari video lagu penuh | Tidak | Pencarian publik YouTube |
+| Gemini API | Memahami prompt dan membuat pesan | Tidak | Parser lokal dan pesan bawaan |
+
+Semua permintaan keluar memakai timeout singkat. Jika layanan eksternal lambat atau gagal, halaman tetap dirender dengan data yang tersedia.
 
 ## Struktur folder
 
 ```text
 Moodify/
-├── app.py
+├── app.py                      # Entry point: python app.py
 ├── requirements.txt
 ├── README.md
+├── .env.example                # Contoh konfigurasi opsional
 ├── moodify/
-│   ├── __init__.py
-│   ├── config.py
+│   ├── __init__.py             # create_app(), registrasi blueprint
+│   ├── config.py               # Konfigurasi + pembacaan .env
 │   ├── routes/
-│   │   ├── __init__.py
-│   │   └── main.py
+│   │   └── main.py             # Semua route halaman dan aksi
 │   ├── services/
-│   │   ├── __init__.py
-│   │   ├── search_service.py
+│   │   ├── search_service.py   # Prompt → iTunes → ranking
 │   │   ├── recommendation_service.py
+│   │   ├── youtube_service.py
 │   │   ├── lyrics_service.py
-│   │   └── motivation_service.py
+│   │   ├── motivation_service.py
+│   │   └── gemini_client.py    # Client Gemini bersama (opsional)
 │   ├── repositories/
-│   │   ├── __init__.py
 │   │   ├── catalog_repository.py
 │   │   └── session_repository.py
 │   └── models/
-│       ├── __init__.py
-│       └── song.py
-├── templates/
-│   ├── base.html
-│   ├── home.html
-│   ├── search_results.html
-│   ├── recommendations.html
-│   ├── catalog.html
-│   ├── favorites.html
-│   ├── history.html
-│   └── song_detail.html
-├── static/
-│   └── css/
-│       └── style.css
+│       └── song.py             # Dataclass Song
+├── templates/                  # base, home, hasil, katalog, detail, dll.
+├── static/css/style.css        # Tema, palet mood, layout
 └── data/
-    └── README.md
+    ├── README.md
+    └── songs.json              # Katalog lokal
 ```
 
-## Penjelasan folder dan file
+## Route aplikasi
 
-### File di folder utama
+| Route | Method | Fungsi |
+|---|---|---|
+| `/` | GET | Beranda, form prompt, dan chip mood |
+| `/search` | GET/POST | Pencarian prompt atau judul/artis |
+| `/recommend` | GET/POST | Rekomendasi dari cerita pengguna |
+| `/catalog` | GET | Katalog lokal + filter + hasil iTunes pelengkap |
+| `/catalog/<id>` | GET | Detail lagu katalog |
+| `/song/<id>` | GET | Detail lagu iTunes |
+| `/favorites` | GET | Daftar favorit katalog dan iTunes |
+| `/favorites/toggle/<id>` | POST | Toggle favorit lagu katalog |
+| `/favorites/itunes/toggle/<id>` | POST | Toggle favorit lagu iTunes |
+| `/history` | GET | Riwayat rekomendasi dari sesi |
 
-- **`app.py`** — Titik masuk untuk menjalankan aplikasi. File ini membuat aplikasi Flask dari `moodify` dan menyalakan server saat perintah `python app.py` dijalankan.
-- **`requirements.txt`** — Daftar library Python yang dibutuhkan. Saat ini Flask sudah dicantumkan. Jika nanti tim memilih library database atau integrasi lain, tambahkan dependensinya di sini.
-- **`README.md`** — Panduan proyek ini: struktur kode, cara menjalankan, konsep, dan pembagian pekerjaan.
+Parameter penting di `/search`:
 
-### `moodify/`: kode aplikasi
+- `query` — teks pencarian atau cerita.
+- `search_type` — `prompt` atau `title_artist`.
+- `mood` — mood pilihan pengguna, opsional.
 
-Folder ini memisahkan bagian-bagian aplikasi berdasarkan tanggung jawabnya.
+## Data katalog
 
-- **`moodify/__init__.py`** — Membuat aplikasi Flask melalui fungsi `create_app()` dan mendaftarkan blueprint route. File ini juga memberi tahu Flask bahwa `templates/` dan `static/` berada di folder utama proyek.
-- **`moodify/config.py`** — Tempat konfigurasi aplikasi, misalnya secret key, pengaturan database, atau status penggunaan Gemini. Secret/API key sebaiknya dibaca dari environment variable dan tidak ditulis langsung di repository.
+Katalog saat ini berisi **10 lagu** di `data/songs.json`:
 
-#### `moodify/routes/`: alamat halaman dan alur request
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | integer | ID unik lagu |
+| `title` | string | Judul lagu |
+| `artist` | string | Nama artis |
+| `mood` | string | `sedih`, `senang`, `semangat`, `tenang`, atau `fokus` |
+| `energy` | integer 1–10 | Perkiraan energi lagu |
+| `activity` | string | `belajar`, `olahraga`, `perjalanan`, `santai`, atau `tidur` |
+| `preview_url` | string/null | Preview audio; saat ini `null` |
+| `listen_url` | string | Tautan mendengarkan lagu |
+| `youtube_id` | string/null | ID video untuk pemutar lagu penuh |
 
-Route menghubungkan URL dengan fungsi Python yang menyiapkan halaman. Route juga menjadi penghubung antara form, service, dan template.
+Menambah lagu cukup dengan menambahkan objek baru dan `id` unik. Jika `youtube_id` kosong, Moodify akan mencoba mencari videonya secara otomatis saat halaman detail dibuka.
 
-- **`routes/__init__.py`** — Penanda bahwa folder `routes` adalah package Python.
-- **`routes/main.py`** — Daftar URL utama: beranda, pencarian, rekomendasi, katalog, favorit, riwayat, dan detail lagu. Saat fiturnya dibuat, route akan membaca input, memanggil service yang sesuai, lalu mengirim hasilnya ke template.
+## Penyimpanan sesi
 
-#### `moodify/services/`: logika fitur
+Aplikasi tidak memakai akun atau database pengguna. Data disimpan di cookie sesi Flask:
 
-Service mengerjakan proses fitur. Tujuannya agar logika tidak menumpuk di route atau di dalam HTML.
+- Favorit katalog: daftar ID lagu.
+- Favorit iTunes: maksimal **12** lagu, berisi ID, judul, artis, dan tautan.
+- Riwayat: maksimal **8** entri, masing-masing menyimpan cerita (maksimal 220 karakter) dan tiga lagu teratas.
+- Menghapus cookie browser akan menghapus favorit dan riwayat.
 
-- **`services/__init__.py`** — Penanda bahwa folder `services` adalah package Python.
-- **`services/search_service.py`** — Logika pencarian lagu melalui iTunes berdasarkan judul, artis, prompt, atau mood. Prompt bebas dapat dibantu Gemini; jika Gemini tidak aktif/gagal, aplikasi memakai pencocokan kata sederhana.
-- **`services/recommendation_service.py`** — Tempat analisis cerita pengguna untuk memperkirakan mood, energi, dan aktivitas, lalu mencocokkannya dengan lagu katalog dan menghitung skor.
-- **`services/lyrics_service.py`** — Tempat integrasi LRCLIB untuk mencari kutipan lirik singkat jika tersedia.
-- **`services/motivation_service.py`** — Tempat membuat pesan motivasi. Gemini bersifat opsional; aplikasi perlu punya pesan bawaan sebagai fallback.
+## Konfigurasi
 
-#### `moodify/repositories/`: akses dan penyimpanan data
+`moodify/config.py` membaca file `.env` di root proyek jika ada. Nilai dari environment sistem tidak ditimpa.
 
-Repository bertanggung jawab mengambil atau menyimpan data. Service dapat meminta data lewat repository tanpa perlu tahu detail apakah datanya berasal dari SQLite, file, atau penyimpanan sesi.
+| Variabel | Wajib? | Default | Fungsi |
+|---|---|---|---|
+| `MOODIFY_SECRET_KEY` | Untuk produksi | `development-only-change-me` | Kunci sesi Flask |
+| `GEMINI_API_KEY` | Tidak | kosong | Mengaktifkan Gemini |
+| `GEMINI_MODEL` | Tidak | `gemini-3.8-flash` | Model Gemini |
+| `YOUTUBE_API_KEY` | Tidak | kosong | Pencarian video resmi |
 
-- **`repositories/__init__.py`** — Penanda bahwa folder `repositories` adalah package Python.
-- **`repositories/catalog_repository.py`** — Tempat membaca daftar lagu dari katalog lokal, menerapkan filter, dan mengambil satu lagu berdasarkan ID.
-- **`repositories/session_repository.py`** — Tempat membaca atau memperbarui favorit dan riwayat mood yang terkait dengan sesi browser. Rancangan Moodify tidak memakai akun pengguna.
+Contoh `.env`:
 
-#### `moodify/models/`: bentuk data
-
-- **`models/__init__.py`** — Penanda bahwa folder `models` adalah package Python.
-- **`models/song.py`** — Mendefinisikan bentuk data lagu melalui class `Song`, seperti ID, judul, artis, mood, energi, aktivitas, URL preview, dan URL untuk mendengarkan lagu. Samakan field ini dengan semua anggota tim sebelum mengisi data.
-
-### `templates/`: kerangka HTML halaman
-
-Template adalah file HTML yang dirender Flask untuk ditampilkan di browser. Template sekarang masih bertanda `TODO`; isinya perlu dibuat oleh tim.
-
-- **`base.html`** — Kerangka umum yang dapat dipakai bersama, misalnya navigasi, area konten, dan footer.
-- **`home.html`** — Beranda. Rencananya berisi form cari judul/artis, pencarian dengan prompt, pilihan mood, dan form cerita untuk rekomendasi.
-- **`search_results.html`** — Tempat menampilkan hasil pencarian iTunes.
-- **`recommendations.html`** — Tempat menampilkan lagu katalog yang direkomendasikan, skor, dan alasan kecocokannya.
-- **`catalog.html`** — Tempat menampilkan dan menyaring lagu dari katalog lokal Moodify.
-- **`favorites.html`** — Tempat menampilkan lagu favorit pengguna.
-- **`history.html`** — Tempat menampilkan riwayat rekomendasi mood pengguna.
-- **`song_detail.html`** — Tempat menampilkan informasi lagu, preview audio jika ada, tautan untuk mendengarkan lagu penuh, kutipan lirik, dan pesan motivasi.
-
-### `static/`: aset tampilan
-
-- **`static/css/style.css`** — Tempat mengatur warna, font, ukuran, jarak, tata letak, dan tampilan responsif untuk layar kecil. CSS mengatur tampilan; konten dan struktur halaman berada di template HTML.
-
-### `data/`: rencana penyimpanan katalog
-
-- **`data/README.md`** — Catatan untuk menentukan format penyimpanan katalog lokal, misalnya SQLite, CSV, atau JSON, beserta field data yang diperlukan. Lagu katalog lokal harus dibedakan dari hasil pencarian iTunes.
-
-## Cara kerja aplikasi
-
-Secara umum, alur aplikasi yang akan dikembangkan adalah:
-
-```text
-Pengguna mengisi form di template
-        ↓
-Route membaca input dan menentukan alur
-        ↓
-Service menjalankan logika fitur
-        ↓
-Repository mengambil atau menyimpan data jika diperlukan
-        ↓
-Route mengirim hasil ke template
-        ↓
-Browser menampilkan halaman
+```env
+MOODIFY_SECRET_KEY=ganti-dengan-string-acak
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.8-flash
+YOUTUBE_API_KEY=
 ```
 
-Contoh alur rekomendasi: pengguna menulis cerita di beranda → route menerima cerita → recommendation service memperkirakan mood/energi/aktivitas → catalog repository menyediakan lagu lokal → Moodify menghitung skor → halaman rekomendasi menampilkan hasil.
-
-Contoh alur pencarian: pengguna memasukkan judul, artis, prompt, atau memilih mood → route meneruskan permintaan ke search service → service mencari lagu melalui iTunes → hasil ditampilkan pada halaman pencarian. Hasil ini tidak otomatis menjadi bagian katalog lokal.
-
-## Pembagian tugas untuk 3 orang
-
-Pembagian ini bisa diubah sesuai kemampuan anggota. Sepakati bentuk data lagu dan bentuk hasil antarbagian sebelum mulai menghubungkan kode.
-
-1. **Frontend dan alur halaman** — Mengisi template di `templates/`, CSS di `static/css/style.css`, serta menyepakati field form dengan route di `moodify/routes/main.py`.
-2. **Pencarian dan detail lagu** — Mengerjakan `search_service.py`, `lyrics_service.py`, `motivation_service.py`, serta tampilan hasil pencarian dan detail lagu. Pencarian memakai iTunes; Gemini opsional untuk membantu memahami prompt. Pesan motivasi memakai pesan bawaan.
-3. **Katalog dan rekomendasi** — Menyepakati model lagu, menyiapkan katalog lokal, mengerjakan repository dan `recommendation_service.py`, serta halaman katalog, favorit, dan riwayat.
-
-## Konsep Moodify yang perlu dijaga
-
-- Pencarian langsung dan rekomendasi katalog adalah dua alur berbeda.
-- Hasil pencarian iTunes tidak otomatis disimpan ke katalog lokal Moodify.
-- Gemini boleh membantu memahami prompt pencarian dan membuat pesan motivasi jika diaktifkan.
-- Skor rekomendasi katalog dihitung oleh aturan Moodify sendiri, tanpa AI atau API eksternal.
-- Favorit dan riwayat dikaitkan dengan sesi browser; aplikasi tidak memakai akun pengguna.
-- Preview dan tautan dengar ditampilkan jika tersedia; lirik LRCLIB dan pesan motivasi juga bersifat opsional.
+Atau salin `.env.example` menjadi `.env`, lalu isi bagian yang diperlukan. Jangan commit file `.env` karena berisi rahasia.
 
 ## Menjalankan proyek
 
-Pastikan Python sudah terpasang, lalu jalankan perintah berikut dari folder proyek di PowerShell:
+Dari folder proyek di PowerShell:
 
 ```powershell
 py -m venv .venv
@@ -169,34 +337,72 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Buka `http://127.0.0.1:5000` di browser. Jika PowerShell memblokir aktivasi virtual environment, gunakan interpreter langsung:
+Jika aktivasi virtual environment diblokir PowerShell:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
 ```
 
-Server dihentikan dari terminal dengan `Ctrl+C`. Halaman saat ini baru kerangka; service berisi `TODO` atau `NotImplementedError`, sehingga fitur belum menghasilkan pencarian atau rekomendasi sungguhan.
+Atau jalankan dengan Flask:
 
-## Pemutar lagu penuh (YouTube) dan pencarian prompt
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app:app run --port 5000
+```
 
-Halaman detail lagu menyediakan pemutar YouTube embed untuk memutar lagu penuh:
+Buka `http://127.0.0.1:5000`.
 
-- Lagu katalog memakai `youtube_id` yang tersimpan di `data/songs.json`.
-- Lagu hasil pencarian iTunes dicarikan video YouTube secara otomatis saat halaman detail dibuka.
-- Jika `YOUTUBE_API_KEY` diatur sebagai environment variable, pencarian memakai YouTube Data API resmi.
-- Tanpa API key, Moodify memakai pencarian publik YouTube sebagai cadangan dan tetap menampilkan tautan manual bila video tidak ditemukan.
+## Pemeriksaan cepat
 
-Pencarian lewat prompt tidak wajib memakai Gemini. Moodify membaca mood, aktivitas, dan energi dari kata kunci Indonesia, lalu menggabungkan beberapa query iTunes dan memberi peringkat pada hasilnya. `GEMINI_API_KEY` hanya dipakai sebagai penyempurna bila tersedia.
+Beberapa prompt yang bisa dicoba:
 
-## Tampilan frontend rasa.
+- `Aku lagi sedih dan ingin lagu yang tenang`
+- `Aku mau lagu buat nyetir malam`
+- `Lagu buat olahraga pagi`
+- `Lagu buat belajar dan fokus`
+- `lagu roahani`
+- `lagu kpop buat semangat`
+- `lagu dangdut santai`
 
-Tampilan frontend pada `templates/` dan `static/css/style.css` mengikuti rancangan pada rekaman layar: halaman awal meminta pengguna menceritakan perasaannya, menyediakan pilihan mood cepat, lalu menampilkan hasil pencarian lagu. Form beranda mengirim data ke route Flask `main.search` dengan `search_type=prompt`, sehingga tetap memakai `moodify/services/search_service.py` dan pencarian iTunes yang sudah ada.
+Yang perlu terlihat:
 
-- `templates/base.html` menyediakan header, navigasi, dan footer bersama.
-- `templates/home.html` berisi kolom cerita dan pilihan mood cepat.
-- `templates/search_results.html` menampilkan hasil pencarian, preview audio jika tersedia, dan tautan detail lagu.
-- `templates/song_detail.html` menampilkan detail lagu, kutipan lirik jika tersedia, dan pesan motivasi.
-- `static/css/style.css` mengatur warna hijau lembut, kartu lagu, dan tata letak responsif.
+1. Catatan mood/aktivitas/energi muncul di halaman hasil.
+2. Hasil sesuai tema prompt, bukan sekadar kata pertama.
+3. Halaman detail menampilkan preview atau tombol pemutar YouTube.
+4. Tema terang/gelap bisa diganti dan pilihannya bertahan setelah refresh.
+5. Tidak ada error di console browser.
 
-Halaman katalog, favorit, riwayat, dan rekomendasi sudah memiliki tampilan dasar serta pesan kosong. Logika katalog/rekomendasi/favorit/riwayat tetap perlu diimplementasikan di repository dan service sesuai TODO pada proyek.
+## Batasan dan catatan
+
+- iTunes hanya menyediakan **preview sekitar 30 detik**. Lagu penuh bergantung pada ketersediaan video YouTube.
+- Pencarian lagu memakai storefront **Indonesia** (`country=id`), jadi hasilnya condong ke lagu Indonesia.
+- Tanpa `YOUTUBE_API_KEY`, pencarian video memakai halaman publik YouTube. Cara ini bisa berubah jika YouTube mengubah struktur halamannya; API key lebih stabil.
+- Katalog masih kecil dan diisi manual. Hasil pencarian iTunes tidak otomatis menambah katalog.
+- Favorit dan riwayat hanya bertahan di sesi browser. Tidak ada sinkronisasi antarperangkat.
+- Belum ada test suite otomatis. Pemeriksaan saat ini dilakukan lewat Flask test client dan browser.
+- Gemini bersifat penyempurna, bukan syarat. Hasil tanpa Gemini tetap dapat dipakai.
+- Preview, lirik, dan video tetap milik penyedia masing-masing. Aplikasi hanya menautkan dan menampilkan melalui pemutar resmi.
+
+## Ide pengembangan
+
+- Pindahkan katalog ke SQLite dan buat halaman admin sederhana.
+- Simpan favorit/riwayat di database dengan ID sesi anonim agar tidak hilang saat cookie dibersihkan.
+- Tambahkan test `pytest` untuk parser prompt, ranking, dan aturan rekomendasi.
+- Buat kumpulan prompt evaluasi (“golden set”) untuk mengukur akurasi pencarian sebelum dan sesudah perubahan.
+- Gunakan structured output Gemini untuk genre/mood yang lebih kompleks, dengan parser lokal sebagai fallback.
+- Tambahkan paginasi atau “muat lebih banyak” pada hasil pencarian.
+- Audit aksesibilitas dan performa dengan Lighthouse.
+- Tambahkan dukungan bahasa Inggris atau pencampuran bahasa Indonesia–Inggris.
+
+## Teknologi
+
+- **Backend:** Python, Flask 3
+- **HTTP client:** `requests`
+- **AI opsional:** `google-genai`
+- **Frontend:** HTML Jinja2, CSS vanilla, JavaScript vanilla
+- **Data:** JSON lokal + cookie sesi Flask
+- **Sumber data:** iTunes Search API, LRCLIB, YouTube
+
+---
+
+Proyek ini dibuat untuk pembelajaran. Hormati ketentuan layanan iTunes, LRCLIB, YouTube, dan Gemini saat menggunakan atau mengembangkan aplikasi ini.
