@@ -11,8 +11,52 @@ Aplikasi ini bukan sekadar kotak pencarian. Ada dua jalur yang sengaja dipisahka
 
 Pemisahan ini membuat hasil pencarian tetap luas dan selalu baru, sementara rekomendasi katalog tetap terkurasi dan transparan.
 
+## Versi Online Vercel
+
+Versi online: https://tk-ddp-1.vercel.app/
+
+## Latar belakang masalah
+
+Saat ingin menenangkan diri atau sedang bosan, banyak orang tahu *suasana* yang mereka cari, tetapi tidak tahu *lagu apa* yang cocok. Pencarian musik umumnya menuntut judul atau nama artis, sedangkan playlist umum belum tentu sesuai dengan kondisi saat itu. Akibatnya pengguna menghabiskan waktu memutar, melewati, dan mengganti lagu berulang kali.
+
+**Pengguna sasaran:** orang yang mendengarkan musik untuk menemani aktivitas (belajar, olahraga, perjalanan, santai, tidur) atau untuk menenangkan diri.
+
+**Dampak solusi:** pengguna cukup menulis perasaannya. Moodify menerjemahkannya menjadi mood, aktivitas, dan energi, lalu menampilkan lagu beserta alasan kecocokannya, sehingga proses mencari lagu diharapkan menjadi lebih singkat.
+
+| Masalah | Jawaban Moodify |
+|---|---|
+| Tidak tahu judul atau artis yang dicari | Pencarian lewat cerita, bukan judul |
+| Playlist umum terasa generik | Mood, aktivitas, dan energi dibaca dari cerita pengguna |
+| Tidak tahu mengapa sebuah lagu direkomendasikan | Skor dan alasan kecocokan ditampilkan |
+
+### Bukti dari survei
+
+Kelompok menjalankan survei untuk memastikan masalah ini benar-benar dialami pengguna.
+
+| Keterangan | Isi |
+|---|---|
+| Metode | [ISI: mis. Google Form] |
+| Jumlah responden | [ISI] |
+| Karakteristik responden | [ISI: mis. mahasiswa, rentang usia] |
+| Waktu pelaksanaan | [ISI] |
+
+Temuan utama:
+
+- [ISI: persentase responden yang kesulitan memilih lagu saat ingin tenang atau bosan]
+- [ISI: cara responden mencari lagu saat ini]
+- [ISI: satu atau dua kutipan jawaban responden yang menggambarkan masalahnya]
+
+<!--
+Tampilan aplikasi: simpan screenshot di folder docs/screenshots/, lalu hapus tanda komentar di bawah ini.
+
+![Beranda](docs/screenshots/beranda.png)
+![Hasil pencarian](docs/screenshots/hasil.png)
+![Rekomendasi dengan skor](docs/screenshots/rekomendasi.png)
+-->
+
 ## Daftar isi
 
+- [Latar belakang masalah](#latar-belakang-masalah)
 - [Konsep aplikasi](#konsep-aplikasi)
 - [Fitur utama](#fitur-utama)
 - [Alur pengguna](#alur-pengguna)
@@ -25,9 +69,11 @@ Pemisahan ini membuat hasil pencarian tetap luas dan selalu baru, sementara reko
 - [Konfigurasi](#konfigurasi)
 - [Menjalankan proyek](#menjalankan-proyek)
 - [Pemeriksaan cepat](#pemeriksaan-cepat)
+- [Deploy ke Vercel](#deploy-ke-vercel)
 - [Batasan dan catatan](#batasan-dan-catatan)
 - [Ide pengembangan](#ide-pengembangan)
 - [Teknologi](#teknologi)
+- [Anggota kelompok](#anggota-kelompok)
 
 ## Konsep aplikasi
 
@@ -326,7 +372,7 @@ YOUTUBE_API_KEY=
 
 Atau salin `.env.example` menjadi `.env`, lalu isi bagian yang diperlukan. Jangan commit file `.env` karena berisi rahasia.
 
-## Menjalankan proyek
+## Menjalankan proyek (jika mau local)
 
 Dari folder proyek di PowerShell:
 
@@ -348,6 +394,15 @@ Atau jalankan dengan Flask:
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app:app run --port 5000
+```
+
+Di macOS atau Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
 ```
 
 Buka `http://127.0.0.1:5000`.
@@ -372,6 +427,26 @@ Yang perlu terlihat:
 4. Tema terang/gelap bisa diganti dan pilihannya bertahan setelah refresh.
 5. Tidak ada error di console browser.
 
+
+## Batasan dan catatan
+
+- Katalog lokal baru berisi 10 lagu, dan hasil iTunes tidak otomatis masuk ke katalog.
+- Mood dan aktivitas dikenali dari kamus kata kunci, bukan model machine learning. Cerita tanpa kata kunci yang dikenal dibaca sebagai netral.
+- Bobot mood (50) lebih besar daripada aktivitas (30), sehingga lagu dengan mood cocok tetapi aktivitas berbeda bisa mengungguli lagu yang aktivitasnya cocok.
+- Favorit dan riwayat disimpan di cookie sesi. Data hilang jika cookie dihapus, dan batas ukuran cookie browser (sekitar 4 KB) bisa terlampaui jika riwayat penuh dan favorit iTunes banyak.
+- Cache berada di memori proses sehingga tidak permanen, terutama di Vercel.
+- `preview_url` di katalog masih kosong; preview 30 detik hanya tersedia untuk lagu dari iTunes.
+- Aplikasi bergantung pada layanan eksternal (iTunes, LRCLIB, YouTube, Gemini), sehingga hasil bisa berubah atau sementara tidak tersedia.
+- Belum ada pengujian otomatis; pengujian dilakukan manual lewat bagian Pemeriksaan cepat.
+
+## Ide pengembangan
+
+- Memindahkan favorit dan riwayat ke database (misalnya SQLite atau PostgreSQL) agar permanen, dengan akun opsional.
+- Menambah katalog lagu, termasuk fitur menyimpan lagu iTunes yang disukai ke katalog.
+- Membuat pengenalan mood lebih fleksibel, misalnya dengan bantuan model bahasa untuk semua jalur.
+- Menambahkan pengujian otomatis dengan pytest.
+- Membagikan hasil rekomendasi lewat tautan.
+
 ## Teknologi
 
 - **Backend:** Python, Flask 3
@@ -380,5 +455,14 @@ Yang perlu terlihat:
 - **Frontend:** HTML Jinja2, CSS vanilla, JavaScript vanilla
 - **Data:** JSON lokal + cookie sesi Flask
 - **Sumber data:** iTunes Search API, LRCLIB, YouTube
+- **Deploy:** Vercel
+
+## Anggota kelompok
+
+| Anggota | Bagian utama |
+|---|---|
+| Dawson Andarson Butar-Butar | Pencarian iTunes, parser prompt dan ranking, integrasi YouTube, LRCLIB, dan Gemini |
+| Ricardo Taruli Tua Banjarnahor  | Katalog lokal, favorit dan riwayat (sesi), mesin rekomendasi |
+| Mikhael Tobias Ezra Simanjuntak | Front-end: template HTML dan CSS |
 
 ---
