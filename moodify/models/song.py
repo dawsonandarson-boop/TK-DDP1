@@ -1,4 +1,4 @@
-"""Kontrak data lagu; sesuaikan bersama tim sebelum mengisi katalog."""
+"""Kontrak data lagu"""
 from dataclasses import dataclass
 from typing import Optional
 
