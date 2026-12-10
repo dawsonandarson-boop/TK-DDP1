@@ -45,9 +45,7 @@ Temuan utama:
 - [Cara responden mencari lagu saat ini adalah mencari berdasarkan judul atau nama penyanyi]
 - [Satu atau dua kutipan jawaban responden yang menggambarkan masalahnya adalah Bingung mau dengerin lagu apa / perlu rekomendasi dan Yah kadang harus ngeskip terus kalo ga nemu lagu yang cocok]
 
-<!--
 Link G form = https://docs.google.com/forms/d/e/1FAIpQLSfuxufO14_0Ee1XSy5BpHc2kL5ISYdcg63insZuqxFHFKJOKg/viewform?usp=sharing&ouid=115128082000961872448
--->
 
 
 ## Daftar isi
