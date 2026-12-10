@@ -33,26 +33,22 @@ Saat ingin menenangkan diri atau sedang bosan, banyak orang tahu *suasana* yang 
 
 Kelompok menjalankan survei untuk memastikan masalah ini benar-benar dialami pengguna.
 
-| Keterangan | Isi |
+| Keterangan | Riset permasalahan tentang memilih lagu sesuai mood di masyarakat |
 |---|---|
-| Metode | [ISI: mis. Google Form] |
-| Jumlah responden | [ISI] |
-| Karakteristik responden | [ISI: mis. mahasiswa, rentang usia] |
-| Waktu pelaksanaan | [ISI] |
+| Metode | Google Form |
+| Jumlah responden | 15 |
+| Karakteristik responden | Semua Usia |
 
 Temuan utama:
 
-- [ISI: persentase responden yang kesulitan memilih lagu saat ingin tenang atau bosan]
-- [ISI: cara responden mencari lagu saat ini]
-- [ISI: satu atau dua kutipan jawaban responden yang menggambarkan masalahnya]
+- [Persentase responden yang kesulitan memilih lagu saat ingin tenang atau bosan adalah 80%]
+- [Cara responden mencari lagu saat ini adalah mencari berdasarkan judul atau nama penyanyi]
+- [Satu atau dua kutipan jawaban responden yang menggambarkan masalahnya adalah Bingung mau dengerin lagu apa / perlu rekomendasi dan Yah kadang harus ngeskip terus kalo ga nemu lagu yang cocok]
 
 <!--
-Tampilan aplikasi: simpan screenshot di folder docs/screenshots/, lalu hapus tanda komentar di bawah ini.
-
-![Beranda](docs/screenshots/beranda.png)
-![Hasil pencarian](docs/screenshots/hasil.png)
-![Rekomendasi dengan skor](docs/screenshots/rekomendasi.png)
+Link G form = https://docs.google.com/forms/d/e/1FAIpQLSfuxufO14_0Ee1XSy5BpHc2kL5ISYdcg63insZuqxFHFKJOKg/viewform?usp=sharing&ouid=115128082000961872448
 -->
+
 
 ## Daftar isi
 
@@ -69,7 +65,6 @@ Tampilan aplikasi: simpan screenshot di folder docs/screenshots/, lalu hapus tan
 - [Konfigurasi](#konfigurasi)
 - [Menjalankan proyek](#menjalankan-proyek)
 - [Pemeriksaan cepat](#pemeriksaan-cepat)
-- [Deploy ke Vercel](#deploy-ke-vercel)
 - [Batasan dan catatan](#batasan-dan-catatan)
 - [Ide pengembangan](#ide-pengembangan)
 - [Teknologi](#teknologi)
