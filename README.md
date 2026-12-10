@@ -454,7 +454,7 @@ Yang perlu terlihat:
 
 | Anggota | Bagian utama |
 |---|---|
-| Dawson Andarson Butar-Butar | Pencarian iTunes, parser prompt dan ranking, integrasi YouTube, LRCLIB, dan Gemini |
+| Dawson Felix Andarson Butar-Butar | Pencarian iTunes, parser prompt dan ranking, integrasi YouTube, LRCLIB, dan Gemini |
 | Ricardo Taruli Tua Banjarnahor  | Katalog lokal, favorit dan riwayat (sesi), mesin rekomendasi |
 | Mikhael Tobias Ezra Simanjuntak | Front-end: template HTML dan CSS |
 
